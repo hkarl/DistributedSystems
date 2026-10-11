@@ -1,0 +1,70 @@
+\documentclass[tikz]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+
+\definecolor{hpiblue}{RGB}{0,122,158}
+\definecolor{hpired}{RGB}{177,6,58}
+\definecolor{hpiorange}{RGB}{221,97,8}
+\definecolor{hpiteal}{RGB}{0,127,111}
+\definecolor{hpigray}{RGB}{90,96,101}
+
+\tikzset{
+  course/.style={draw=#1, fill=#1, text=white, font=\bfseries\small,
+    rounded corners=3pt, minimum height=11mm, text width=46mm, align=center,
+    inner sep=2pt},
+  optional/.style={draw=#1, dashed, line width=0.8pt, fill=white, text=#1,
+    font=\bfseries\small, rounded corners=3pt, minimum height=11mm,
+    text width=46mm, align=center, inner sep=2pt},
+  level/.style={font=\bfseries\large, text=hpigray},
+  track/.style={fill=#1!10, draw=#1!40, rounded corners=6pt, inner sep=3mm},
+  tracklabel/.style={font=\footnotesize\itshape, text=#1},
+  follow/.style={-{Stealth[length=3mm]}, line width=1.2pt, draw=#1},
+  note/.style={font=\scriptsize, text=white},
+}
+
+\begin{document}
+\begin{tikzpicture}[node distance=4mm and 30mm]
+
+  % ---------------- Bachelor column ----------------
+  \node[level] (ba) {Bachelor};
+
+  \node[course=hpiblue, below=5mm of ba] (gds) {Grundlagen digitaler Systeme};
+  \node[optional=hpiblue, below=of gds] (gdsu)
+    {Grundlagen digitaler Systeme\\[-1pt]unplugged\\[1pt]
+     {\normalfont\scriptsize optional honors course}};
+  \node[course=hpiblue, below=of gdsu]  (vs)  {Verteilte Systeme};
+
+  % ---------------- Master column ----------------
+  \node[course=hpiblue, right=of gds] (lssa) {Large-Scale Systems\\[-1pt]Architectures};
+  \node[course=hpiblue, below=of lssa] (fc)
+    {Feedback Control of\\[-1pt]Computer Systems\\[1pt]
+     {\normalfont\scriptsize experimental in WS\,26\\[-2pt] regular from SS\,27}};
+
+  % ---------------- networks track ----------------
+  % Rechnernetze below the (taller) Bachelor systems band; its two Master
+  % follow-ups centred on it (half of node height + node distance = 7.5mm)
+  \node[course=hpiorange, below=12mm of vs] (rn) {Rechnernetze};
+  \node[course=hpiorange] at ($(lssa |- rn)+(0,7.5mm)$) (mc) {Mobile Communication};
+  \node[course=hpiorange, below=of mc] (fi) {Future Internet};
+
+  \node[level] at (ba -| lssa) (ma) {Master};
+
+  % ---------------- tracks (background bands) ----------------
+  \begin{scope}[on background layer]
+    \node[track=hpiblue, fit=(gds) (gdsu) (vs)]   (bsys) {};
+    \node[track=hpiblue, fit=(lssa) (fc)]  (msys) {};
+    \node[track=hpiorange, fit=(rn)]       (bnet) {};
+    \node[track=hpiorange, fit=(mc) (fi)]  (mnet) {};
+  \end{scope}
+
+  % ---------------- follow-up arrows ----------------
+  \draw[follow=hpiblue]   (bsys.east) -- node[above, tracklabel=hpiblue] {systems track}  (msys.west |- bsys.east);
+  \draw[follow=hpiorange] (bnet.east) -- node[above, tracklabel=hpiorange] {networks track} (mnet.west |- bnet.east);
+
+  % divider between the two levels
+  \coordinate (divtop) at ($(ba.north)!0.5!(ma.north)$);
+  \draw[hpigray!40, line width=0.6pt, dashed] (divtop) -- (divtop |- fi.south);
+\end{tikzpicture}
+\end{document}

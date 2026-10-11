@@ -18,20 +18,58 @@
 
 *** Main research topics
 
-In general: architectures and protocols of communication systems
- - Structure, design, performance evaluation, implementation, …
+In general: architectures and protocols of communication and
+distributed systems
+ - Structure, design, performance evaluation, implementation, \dots
  - For all types of communication: computer networks, voice communication, data & multimedia content
+ - For many types of systems: data centers, \dots 
+
+
+*** Teaching FG ITSW
+
+
+#+caption: Teaching at ITSW group, HPI
+#+attr_latex: :width 0.95\textwidth :height 0.7\textheight :options keepaspectratio,page=1
+#+NAME: fig:teaching
+[[./figures/teaching_offers.pdf]]
+
+
 
 
 *** Teaching FG ITSW                                               :noexport:
 
+***** Bachelor 
+      :PROPERTIES:
+      :BEAMER_env: block
+      :BEAMER_col: 0.48
+      :END:
 
-#+caption: Teaching at ITWS group, HPI
-#+attr_latex: :width 0.95\textwidth :height 0.6\textheight :options keepaspectratio,page=1
-#+NAME: fig:teaching 
-[[./figures/teaching.pdf]]
+- Grundlagen digitaler Systeme 
+- Grundlagen digitaler Systeme unplugged
+- Rechnernetze 
+- Verteilte Systeme 
+      
+
+***** Master 
+      :PROPERTIES:
+      :BEAMER_env: block
+      :BEAMER_col: 0.48
+      :END:   
+
+- Following up on GdS and Verteilte Systeme: 
+  - Large-Scale Systems Architectures
+  - Feedback Control of Computer Systems (experimental WS 26; regular
+    start SS 27)
+- Following up on Rechnernetze: 
+  - Mobile communication
+  - Future Internet 
 
 
+
+*****                               :B_ignoreheading:
+      :PROPERTIES:
+      :BEAMER_env: ignoreheading
+      :END:
 
 
 
@@ -49,6 +87,8 @@ In general: architectures and protocols of communication systems
 				-- Henri Bal
 #+END_QUOTE
  
+\pause
+
 #+BEGIN_QUOTE
  A distributed system is one in which the failure of a computer which
  you didn‘t even know existed can render your own computer
@@ -58,8 +98,11 @@ In general: architectures and protocols of communication systems
 *** Crucial aspects of a distributed system
 
 - Autonomy
-  - A distributed system consists of autonomous, independent entities (but usually cooperative ones, not antagonistic ones)
+  - A distributed system consists of autonomous, independent entities
   - Each individual entity is – typically – a full-fledged, operational system of its own 
+
+- Cooperation
+  - Entities pursue a common goal, not antagonistic 
 
 - Transparency 
   - The fact that the distributed system is indeed a conglomerate of different (simpler) systems is of no interest and should be of no concern to the user 
@@ -78,14 +121,14 @@ In general: architectures and protocols of communication systems
 
 *** Non-Topics of “Distributed Systems”
  This class is not about 
- - Communication protocols – it helps to know the material of the lecture “Rechnernetze” (Computer networks) 
+ - Communication protocols – it helps to know the material of the
+   lecture “Rechnernetze” (Computer networks), but is not required 
  - Distributed algorithms – treated where necessary, but not in focus
  - Parallel computing (hardware or software) – treated occasionally in passing
  - Programming 
 
 
-*** Crucial aspects of distributed systems 
-
+*** COMMENT Crucial aspects of distributed systems 
 
 - *Autonomy*
   - Entities in a distributed system are autonomous, independent
@@ -103,7 +146,7 @@ In general: architectures and protocols of communication systems
 
 #+CAPTION: Structure of this class
 #+NAME: fig:structure_class 
-[[./figures/structure.pdf]]
+[[./figures/roadmap.pdf]]
 
 
 * An example for this class: FND                                   :noexport:
@@ -191,23 +234,16 @@ Some numbers
 
 *** Lecture 
 
-- Current plan: Classic in-person lectures + homework assignments
+- Classic in-person lectures + homework assignments
   - Supported by recordings (video + screen), but *no guarantees*
-  - Supported by pre-recorded screencasts (from an older instance):
-    [[https://www.youtube.com/playlist?list=PLcVYkCRLcLtGHzfmkfYjdN8Ai9tkHaHvi][YouTube Playlist]]
-  - Slides, handwritten notes, ... will all be provided via Moodle
-
-
-*** Time slots 
-
-- *Currently*:
-  - ... ??? 
-- We can try to find better alternatives! 
-
+  - Slides all provided via Moodle
 
 *** Homework assignments
- “Conventional” homework assignments 
- - This lecture will also include some practical exercises 
+ - “Conventional” homework assignments 
+ - Small practical lab assignments: from simple client/server
+   applications to running a Kubernetes Cluster
+   - Practices both lecture material and goes beyond it, for
+     practically relevant expertise 
  - Assignments will be discussed in “Tafelübung”; they will not be graded or used for bonus points, … 
 
 *** Mini-Project!
@@ -219,7 +255,12 @@ We will do mini-projects!
     load-balancer, fault injection, \dots 
   - Deployment, CI/CD toolchains, \dots 
 - Work on it, present it to class 
+- You need to pass the project to qualify for the actual exam ("Prüfungsnebenleistung")
 
+*** Time slots 
+
+- *Currently*: Mo, Thu 9:15, HS 3 
+- For both lecture and homework / project discussions 
 
 *** Work load 
 
@@ -239,13 +280,12 @@ We will do mini-projects!
 - Oral or written exam
 - We need to see number of participants 
    - To be decided during the first few lectures 
-   - If written exam, date and time unclear 
- - Material of both lecture and assignments is relevant for the exam
+ - Material of both lecture and homework assignments is relevant for the exam
 
 *** Material
 
  - There will be no script (only  PDFs for slides) 
- - Slides will be available on the class web page prior to lecture (hopefully)
+ - Slides will be available on the class web page prior to lecture
  - It cannot hurt to look at at least one of the recommended textbooks 
 
 *** Textbooks

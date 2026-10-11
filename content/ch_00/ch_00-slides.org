@@ -9,4 +9,16 @@
 
 
 #+include: "./ch_00.org" 
-#+include: "../references.org"
+
+
+
+* Material 
+
+** References 
+
+*** References 
+    :PROPERTIES:
+    :BEAMER_OPT: allowframebreaks
+    :END:
+
+\printbibliography[heading=none]

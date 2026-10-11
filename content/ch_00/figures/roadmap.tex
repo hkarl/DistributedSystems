@@ -1,0 +1,56 @@
+\documentclass[tikz]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+
+\definecolor{hpiblue}{RGB}{0,122,158}
+\definecolor{hpired}{RGB}{177,6,58}
+\definecolor{hpiorange}{RGB}{221,97,8}
+\definecolor{hpiteal}{RGB}{0,127,111}
+\definecolor{hpigray}{RGB}{90,96,101}
+
+\tikzset{
+  topic/.style={draw=#1, fill=#1, text=white, font=\bfseries\small,
+    rounded corners=3pt, minimum height=12mm, text width=30mm, align=center,
+    inner sep=2pt},
+  sub/.style={draw=#1, fill=#1!12, text=black, font=\small,
+    rounded corners=2pt, minimum height=7mm, text width=27mm, align=center},
+  seq/.style={-{Stealth[length=2.5mm]}, line width=1pt, hpigray},
+  link/.style={line width=0.8pt, draw=#1},
+}
+
+\begin{document}
+\begin{tikzpicture}[node distance=6mm and 5mm]
+  % top level, left to right in lecture order
+  \node[topic=hpiblue]                     (cs)   {Basic client/server systems};
+  \node[topic=hpigray, right=of cs, dashed, fill=hpigray!15, text=hpigray]
+                                           (dev)  {DevOps interlude};
+  \node[topic=hpiorange, right=of dev]     (con)  {Concepts};
+  \node[topic=hpired, right=of con]        (cons) {Consensus as core problem};
+
+  \draw[seq] (cs) -- (dev);
+  \draw[seq] (dev) -- (con);
+  \draw[seq] (con) -- (cons);
+
+  % children
+  \node[sub=hpiblue, anchor=north west] at ([xshift=6mm, yshift=-6mm]cs.south west) (cs1) {In general};
+  \node[sub=hpiblue, below=3mm of cs1.south west, anchor=north west] (cs2) {Web as example};
+
+  \node[sub=hpiorange, anchor=north west] at ([xshift=6mm, yshift=-6mm]con.south west) (c1) {Peer to peer};
+  \node[sub=hpiorange, below=3mm of c1.south west, anchor=north west] (c2) {Pub/sub};
+  \node[sub=hpiorange, below=3mm of c2.south west, anchor=north west] (c3) {Message queueing};
+  \node[sub=hpiorange, below=3mm of c3.south west, anchor=north west] (c4) {Distributed storage};
+
+  % tree edges: spine on the left of each child column
+  \foreach \p/\c/\k in {cs/hpiblue/cs1, cs/hpiblue/cs2,
+                        con/hpiorange/c1, con/hpiorange/c2,
+                        con/hpiorange/c3, con/hpiorange/c4}
+    \draw[link=\c] ([xshift=3mm]\p.south west) |- (\k.west);
+
+  % all concepts ultimately need agreement
+  \draw[-{Stealth[length=2mm]}, hpired, line width=0.8pt, dashed]
+    (c4.east) -| node[pos=0.75, right, font=\scriptsize, align=left]
+      {all need\\agreement} (cons.south);
+\end{tikzpicture}
+\end{document}
