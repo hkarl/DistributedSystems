@@ -364,12 +364,16 @@ First read at B already has to deliver 42.
      :BEAMER_env: definition
      :END:
 
-- If $o_1 < o_2$, the resolution of $o_1$ must be visible to $o_2$
-  - In particular: $o_2$ reads result of $o_1$ 
-- There is *no requirement* for concurrent operations!
-  - No immediate visibility for these operations required 
+- There *exists* a sequential order of all operations, common to all
+  processes, that
+  - is legal: each read returns the value of the last write before it
+    in this order
+  - respects real time: if $o_1 < o_2$, $o_1$ comes before $o_2$
+- Hence: if $o_1 < o_2$, $o_2$ sees the effect of $o_1$ (or of a later write)
+- Concurrent operations may appear in either order \textendash{} but
+  in the same order for everybody
 
-\pause
+*** Linearizability: relevance
 
 **** Relevance 
 
@@ -1484,8 +1488,8 @@ is invisible to you.
 
 
 - The client's write carries a causal dependency on the preceding read
-- Strongest of the four properties; implies a form of causal ordering
-  for single-client sessions
+- Every replica that applies the write must already have the value read
+  before (causal ordering for single-client sessions)
 
 
 ****  Example: Newsgroup posting 
@@ -1532,11 +1536,11 @@ The four properties are *independent*; practical systems offer various
 subsets:
 
 - *Eventual consistency alone*: none of the four guaranteed
-- *Session consistency* (Cassandra, DynamoDB default): read-your-writes
+- *Session consistency* (e.g., default level of Azure Cosmos DB): read-your-writes
   + monotonic reads, enforced via a per-session token (log position
   or write timestamp carried by the client)
 - *Causal consistency* (COPS, Bolt-on causal \cite{Bailis:2012:Bolton}):
-  implies writes-follow-reads + monotonic reads + read-your-writes,
+  implies all four session guarantees,
   tracked via vector clocks per key
 - *Linearizability*: implies all four (and much more)
 
@@ -1582,9 +1586,8 @@ Basic implementation idea:
 - Additional option: Group operations into sessions, clear out identifiers when applications exit
 
 
-* CRDT
+*** Client-centric guarantees: quiz
 
-\pause
 **** PINGO!                                                       :B_alertblock:
      :PROPERTIES:
      :BEAMER_env: alertblock
@@ -1662,7 +1665,7 @@ Operational idea:
 - Grow-only Set
 - Two-phase set
   - Similarly to PN-Counter, with a /tombstone/ set; no element can
-    every be removed from the tombstone set 
+    ever be removed from the tombstone set
 - Last-Write-Wins-Element Set
   - Add and remove set, both with timestamps
 - Observed-Removed Set
