@@ -2028,7 +2028,10 @@ Core aspect: Use received JSON in template
   acess its local resources
   - ~bar.com~ has to tell the browser that it agreed with the call
     - Specified by ~Access-Control-Allow-Origin: http://foo.com~ in
-      the reply to an ~OPTIONS~ request by the browser  
+      - the reply to an ordinary request (like GET), e.g., in 200 OK; else, scripts get
+        error 
+      - the reply to an ~OPTIONS~ request by the browser  (for
+        requests that require preflight, like DELETE or PUT)
 - (plus a couple of additional rules)
 
 \pause
