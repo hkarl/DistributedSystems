@@ -88,14 +88,7 @@
 - Fault model: at most $f$ processes fail 
 - Idea: broadcast in $f+1$ rounds; there must be one round where
   everybody gets every message 
-\pause
 
-
-**** PINGO!                                                       :B_alertblock:
-     :PROPERTIES:
-     :BEAMER_env: alertblock
-     :END:
-[[pingo://pingo.coactum.de/711130/6a3d13f852d1af004fb2da63][How many nodes are required to tolerate f crash failures in Raft/Paxos (majority-quorum approach)?]]
 *** FloodSet algorithm 
 
 - Each process stores a subset W out of the valid values V 
@@ -116,7 +109,7 @@
      fails
    - Hence: in this round consensus is established 
    - $f +1$ rounds, $O((f +1)n^2)$ messages
- - Why not decide after two rounds? 
+ - Why not decide after $f$ rounds? 
    - See homework assignment 
    - Hint: partial sending before failure
  - Optimizations possible (exponential information gathering
@@ -188,10 +181,11 @@ process. \cite{Fischer:1985:IDC:3149.214121}
   safety in *asynchronous*, possibly *faulty* systems
 - FLP does *not* say that a practical algorithm cannot come reasonably
   close, reasonably often
-  - Theoretically: Randomized consensus, probability of missing
-    consensus can be made arbitrarily small
-    - I.e: $P (\text{some nodes decide 0, others 1}) < \epsilon$
-    - $\epsilon$ determines round number 
+  - Theoretically: Randomized consensus (e.g., Ben-Or): never decides
+    inconsistently; terminates with probability 1
+    - I.e: $P (\text{not decided after } r \text{ rounds}) \rightarrow 0$
+      for $r \rightarrow \infty$
+    - No fixed bound on the number of rounds 
   - Practical algorithm \textendash{}  RAFT \textendash{} up next (we skip PAXOS) 
 \pause
 
@@ -259,6 +253,14 @@ Name one practical technique that allows real protocols like Raft to make progre
     - Hence: Prioritizes safety over liveness 
   - *Timing-independent*: Specific, precise choice of timer values
     does not matter 
+
+*** Raft: quiz
+
+**** PINGO!                                                       :B_alertblock:
+     :PROPERTIES:
+     :BEAMER_env: alertblock
+     :END:
+[[pingo://pingo.coactum.de/711130/6a3d13f852d1af004fb2da63][How many nodes are required to tolerate f crash failures in Raft/Paxos (majority-quorum approach)?]]
 
 *** Challenges
 
@@ -347,7 +349,8 @@ In Raft: what is a 'term', and what is its role as a logical clock?
 The log: 
 
 - List of commands for the FSM, held by each node 
-- Index by (term, index inside term) tuple 
+- Each entry: command, term in which the leader received it, and its
+  index (position in the log, counted across all terms) 
 - Logs contain *committed* and *uncommitted* entries
   - Committed entries are a prefix (if one entry is committed, so are
     all its predecessors; identified by *commit counter* 
@@ -614,8 +617,8 @@ Problem: Just because an entry is stored on majority of servers is
 
 *** Solution: Don't count replicas for previous term's entries 
 
-- Basic idea: hold off until committing terms from *previous* terms
-  until at least one entry from *current* term is committed 
+- Basic idea: hold off committing entries from *previous* terms
+  until at least one entry from the *current* term is committed 
 - Then, a competing candidate (with a contradicting entry on earlier
   indices)
   - cannot possibly win a later election and
@@ -660,7 +663,8 @@ too hard \cite[Section 5.4.3]{ongaro14:_in_searc_under_consen_algor_exten_versio
 - Partition with the newest term wins
   - Old leader in minority partition steps down and discards its
     uncommitted log entries 
-- Lower terms can only have uncommitted entries; they are discarded 
+- Entries the old leader accepted during the partition were never
+  replicated to a majority, hence never committed; they are discarded 
 
 *** Partitions cost liveness 
 
@@ -673,8 +677,8 @@ too hard \cite[Section 5.4.3]{ongaro14:_in_searc_under_consen_algor_exten_versio
 
 How to deal with log that grows above bounds? 
 
-  - Take a snapshot (compare Section \ref{sec:snapshot}) of entire state (logs on
-    all participants) to stable storage 
+  - Each server independently writes a snapshot of its own FSM state
+    to stable storage (no global snapshot as in Section \ref{sec:snapshot} needed)
   - Delete logs up to that point 
 
 ***  Membership changes
@@ -1606,6 +1610,7 @@ def vote(id, initial_vote, num_proc, f):
         broadcast(preference[id])
         preference[j] = receive_from(j) for j != id
         majority_pref = most often value in preference
+                        # ties: take the largest value
         multiplicity = number of occurrences of majority_pref
 
         # even phase - next slide
@@ -1615,7 +1620,7 @@ def vote(id, initial_vote, num_proc, f):
 *** Algorithm pseudocode 
         
 #+BEGIN_SRC python
-    for k in range(f+1): 
+    for k in range(f+1):   # same loop as on previous slide
         # odd phase: see previous slide
         # even phase: 
         if id == k:
@@ -1640,7 +1645,7 @@ def vote(id, initial_vote, num_proc, f):
 | Round    | Preferences   | 7---- | #       | --3-- | ---3- | ----2 |
 |----------+---------------+-------+---------+-------+-------+-------|
 | 1a       | Preferences   | 77332 | #       | 72332 | 7?332 | 72332 |
-|          | Majority      |     7 | #       |     2 |     3 |     2 |
+|          | Majority      |     7 | #       |     3 |     3 |     3 |
 |          | Multiplicity  |     2 | #       |     2 |     3 |     2 |
 |----------+---------------+-------+---------+-------+-------+-------|
 | 1b       | King majority |     7 |         |       |       |       |
