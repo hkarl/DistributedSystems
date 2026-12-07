@@ -161,14 +161,14 @@
  - Maintenance performed in operational system
 
 
-**** Service level objectives in clouds 
+*** Service level objectives in clouds 
 
 - Often: *five nines*  @@latex: \textemdash{} @@ availability of at least
   99.999%
   - Or max. 5 minutes of downtime per year 
 \pause
 
-***** Aside: SLA, SLO 
+**** Aside: SLA, SLO 
 
 - \gls{SLO}: Defines a target value for a measureable
   quantity (e.g., availability, packet losses, percentiles of response
