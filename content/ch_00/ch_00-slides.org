@@ -1,7 +1,7 @@
 #+TITLE: Distributed Systems @@latex:\endash{}@@ Ch. 0: Organizational matters 
 #+include: "../slidehead.org"
 #+BEAMER_HEADER: \author[H.\ Karl]{Holger Karl}
-#+BEAMER_HEADER: \date{SS 24}
+#+BEAMER_HEADER: \date{WS 26/27}
 #+BEAMER_HEADER: \title[VS \thechapter: Org]{Ch. \thechapter: Organizational matters }
 
 \setcounter{chapter}{-1}
