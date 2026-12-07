@@ -1132,7 +1132,7 @@ web.bla.com     IN A      1.2.3.103
 
 For the case of $m=n$, with high probability, expected maximum load is 
 
-$$ \frac{\log n}{\log \log n} \cdot (2 + o(1))$$ 
+$$ \frac{\log n}{\log \log n} \cdot (1 + o(1))$$ 
 
 I.e., it is (slower than) logarithmic in $n$. Not good! 
 
@@ -1383,14 +1383,11 @@ Almost all!
 
 *** Distance  
     
-- *Distance* of two GUIDs: difference, modulo largest possible GUID
+- *Distance* of two GUIDs: difference, modulo number of  GUIDs
   - Visualize: GUIDs placed on a ring; difference only in one
     direction 
 
-$$ \delta(a, b) = \begin{cases} 
-b -a & \text{ if } b > a \\
-a -b + \mathrm{GUID}_\mathrm{max} & \text {else} \\
-\end{cases}$$
+$$ \delta(a, b) = (b - a) \mod \textrm{Number of GUIDs}$$
 
 
 *** Distance: Example 
