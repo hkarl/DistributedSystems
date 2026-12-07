@@ -149,7 +149,7 @@ No!
 #+BEGIN_SRC C
 int a=42; 
 void f(int *x, int *y) {
-  *x++; *y++; }
+  (*x)++; (*y)++; }
 
 f(&a, &a);
 #+END_SRC
