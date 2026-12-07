@@ -325,7 +325,7 @@ are allowed to occur
     - If it did not arrive with $T$ time, consider it lost
       $\rightarrow$ Timeout! 
     
-** Faults models 
+
 \pause
 
 
@@ -335,6 +335,9 @@ are allowed to occur
      :END:
 
      [[pingo://pingo.coactum.de/711130/6a3cd52a487dc200089884d9][A distributed system designer states: 'Any message from node A to node B arrives within 100 ms.' Which timing model does this describe?]]
+
+** Faults models 
+
 *** Fault models 
 
 - Things go wrong!
@@ -777,7 +780,7 @@ print("Received request: %s" % message)
 - For a string: say how long
 - For a map: where are keys and values
 
-- Next slides: Examples from msgbug
+- Next slides: Examples from msgpack
   https://github.com/msgpack/msgpack/blob/master/spec.md 
 
 
@@ -1003,12 +1006,6 @@ int main(void)
 
 
 
-**** PINGO!                                                      :B_alertblock:
-     :PROPERTIES:
-     :BEAMER_env: alertblock
-     :END:
-
-     [[pingo://pingo.coactum.de/711130/6a3cd52a487dc200089884e3][What does Protocol Buffers (.proto + protoc) give you that Python msgpack does NOT? Select all that apply.]]
 *** Option 2.2: Example google Protocol Buffers 
 
 - Protocol Buffers provides
@@ -1135,6 +1132,14 @@ person.ParseFromString(f.read())
 
 
 
+*** Compare  msgpack vs. ProtocolBuffer
+    
+**** PINGO!                                                      :B_alertblock:
+     :PROPERTIES:
+     :BEAMER_env: alertblock
+     :END:
+
+     [[pingo://pingo.coactum.de/711130/6a3cd52a487dc200089884e3][What does Protocol Buffers (.proto + protoc) give you that Python msgpack does NOT? Select all that apply.]]
 
 
 * Client/server, basic structure
@@ -1431,11 +1436,7 @@ A series of requests might be related to each other
   - How to find a server for a given service in the first place?
   - Resources of non-servers might be wasted (e.g., disk space)
 
-
-
-** Request/reply  
-\pause
-
+*** Compare 
 
 **** PINGO!                                                      :B_alertblock:
      :PROPERTIES:
@@ -1443,6 +1444,10 @@ A series of requests might be related to each other
      :END:
 
      [[pingo://pingo.coactum.de/711130/6a3cd52a487dc200089884f2][Which disadvantage of the basic two-tier client/server architecture is directly identified in the lecture?]]
+
+** Request/reply  
+
+
 *** Request/reply protocol in more detail
 
 Request/reply is seemingly trivial
@@ -1537,7 +1542,6 @@ Actions:
      - If not: Server needs a history of message identifiers and replies 
      - (History can be cleared by interpreting a client’s request n+1 as acknowledgement for the request n – but timeout still necessary)
 
-** Summary 
 \pause
 
 
@@ -1547,6 +1551,9 @@ Actions:
      :END:
 
      [[pingo://pingo.coactum.de/711130/6a3cd52a487dc200089884ed][A client sends a request to transfer 100 EUR from account A to B. The server executes the transfer but the reply is lost. The client times out and retransmits. What is the risk if the server does not track processed message IDs?]]
+
+
+** Summary 
 *** Summary: A simple two-tier model 
 
 - Client/server is a simple model to structure distributed applications
