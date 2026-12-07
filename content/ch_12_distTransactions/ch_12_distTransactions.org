@@ -587,16 +587,14 @@ A commit protocol is called *blocking* when
 
 
 
-  - Participant times out in ~Voted~
-    - Because coordinator has crashed
+  - Participant times out in ~Voted~ (coordinator crashed)
     - Contact others:
       - No other node can be in ~Commit~  (convince yourself why)
       - Some other node in ~Abort~: Abort as well
-      - If *any* of the other participants  in ~PreCommit~, commit is
-        safe (because coordinator *also* agreed and did send the ~PREPARE_COMMIT~!) 
-      - If all other nodes are still in ~Voted~: Ok to abort 
-  - Participant times out in  ~PreCommit~: broadcast to other
-    nodes, tell them to commit  
+      - *Any* other in ~PreCommit~: commit is safe (coordinator *also*
+        agreed!); move all to ~PreCommit~ first, then commit
+      - All others still in ~Voted~: abort (crashes only, no partition)
+  - Participant times out in ~PreCommit~: same as new coordinator
 
 \pause
 
@@ -904,13 +902,15 @@ class MuTex:
     def __init__(self):
         self.state = RELEASED
         self.seqNumber = 0
+        self.highest = 0   # highest seqNumber seen so far
         self.id = get_process_id()
         self.queue = []
         
     def enter(self):
         self.state = WANTED
         self.replies_received = 0
-        self.seqNumber += 1
+        self.seqNumber = self.highest + 1
+        self.highest = self.seqNumber
         multicast(WANT, self.seqNumber, self.id)
 
     def leave(self):
@@ -934,6 +934,7 @@ class MuTex:
 
   def receive_request(self, request):
       request_seqNr, request_id = request
+      self.highest = max(self.highest, request_seqNr)
       if ( (self.state == HELD) or
            (self.state == WANTED and
                 ((self.seqNumber, self.id) 
@@ -985,7 +986,8 @@ things are said to be good for you in some abstract way. (Tanenbaum)
 
 
 - Messages per exit/entry
-- Delay in message times
+- Delay before entry, in message times; distributed: $2(n-1)$ if the
+  messages are sent one after another, $2$ with a parallel multicast
 
 ** Snapshot 
    :PROPERTIES:
@@ -1198,40 +1200,38 @@ things are said to be good for you in some abstract way. (Tanenbaum)
 
 *** Distributed snapshot algorithm: Pseudo code 
 
-#+BEGIN_SRC python 
-  class Snapshot:
-      def __init__(self, numInChannels, outChannels): 
-          self.inchannels = [ [] ] * numInchannels
-          self.inchannels_Done = [ False ] * numInchannels
-          self.outchannel = outChannels
-          self.stateRecord = None
-          self.recordingOn = False
+#+BEGIN_SRC python
+class Snapshot:
+    def __init__(self, numInChannels, outChannels):
+        self.inMessages = [[] for _ in range(numInChannels)]
+        self.inDone = [False] * numInChannels
+        self.outChannels = outChannels
+        self.stateRecord = None   # own state not yet recorded
 
-      def on_marker (self, marker_channel):
-          if not self.stateRecord:
-              self.stateRecord = self.my_state()
-              self.inchannel_Done[marker_channel] = True
-              for oc in self.outchannels: oc.send("M") 
-          else:
-              self.inchannel_Done[marker_channel] = True 
+    def start(self):              # only at the initiator
+        self.record_state()
+
+    def record_state(self):
+        self.stateRecord = self.my_state()
+        for oc in self.outChannels:
+            oc.send("M")
 #+END_SRC
 
-*** Distributed snapshot algorithm: Pseudo code 
+*** Distributed snapshot algorithm: Pseudo code
 
-#+BEGIN_SRC python 
-class Snapshot: 
-# class continues here 
-
-    def receive_message (self, mess, channel):
-        if mess == "M": 
-            self.inchannels_Done[channel] = True
+#+BEGIN_SRC python
+class Snapshot:   # class continues here
+    def receive_message(self, mess, channel):
+        if mess == "M":
+            if self.stateRecord is None:  # first marker:
+                self.record_state()       # this channel's state is empty
+            self.inDone[channel] = True
+            if all(self.inDone):
+                self.store_state_and_messages()
         else:
-            if not self.inchannels_Done[channel]:
-                self.inchannels[channel].append(mess)
-
-        if functools.reduce(lambda x, y: x and y,
-                self.inchannels_Done):
-            self.store_State_and_messages()
+            if self.stateRecord is not None and not self.inDone[channel]:
+                self.inMessages[channel].append(mess)  # in transit
+            self.process(mess)            # normal operation continues
 #+END_SRC
 
 
