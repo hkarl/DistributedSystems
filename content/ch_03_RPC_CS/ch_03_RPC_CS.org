@@ -1599,7 +1599,302 @@ Typesafe morphed into [[https://en.wikipedia.org/wiki/Lightbend][Lightbend]], bu
 - Distributed object models are a fairly straightforward extension
 - Reducing to simpler set of actions results in the RESTful model
 - RESTful services can be nicely combined into microservices
-  - With plenty of software engineering considerations 
+  - With plenty of software engineering considerations
+
+
+* Addendum
+
+** JSON-RPC 2.0
+
+*** JSON-RPC 2.0: A minimal RPC protocol
+
+- Spec of about one page (2010): https://www.jsonrpc.org/specification
+- Marshalling = \ac{JSON}; no IDL, no generated stubs; any transport
+  (HTTP, WebSockets, TCP, stdin/stdout)
+- Message types
+  - *Request*: method name, parameters, id
+  - *Response*: same id, *either* result *or* error
+  - *Notification*: request without id -- never answered
+  - *Batch*: array of requests
+- The id only matches replies to requests
+  - Execution semantics, duplicates, reply cache: left to the application
+- Used, e.g., by Language Server Protocol (editors), Ethereum nodes,
+  Model Context Protocol (AI assistants \leftrightarrow{} tools)
+
+
+*** JSON-RPC 2.0: Messages
+
+\footnotesize
+Request and response (parameters by name or by position):
+#+BEGIN_SRC js
+--> {"jsonrpc": "2.0", "method": "subtract", "params": {"minuend": 42, "subtrahend": 23}, "id": 3}
+<-- {"jsonrpc": "2.0", "result": 19, "id": 3}
+#+END_SRC
+
+Notification -- no id, no response:
+#+BEGIN_SRC js
+--> {"jsonrpc": "2.0", "method": "update", "params": [1, 2, 3]}
+#+END_SRC
+
+Error -- predefined codes for protocol problems (e.g., $-32601$: method not found):
+#+BEGIN_SRC js
+--> {"jsonrpc": "2.0", "method": "foobar", "id": "1"}
+<-- {"jsonrpc": "2.0", "error": {"code": -32601, "message": "Method not found"}, "id": "1"}
+#+END_SRC
+
+\normalsize
+- Compared to gRPC: no schema, no type checking, no streaming -- but
+  readable on the wire, trivial to implement in any language
+
+
+** HTTP methods on elements
+
+*** PUT vs. PATCH on an element
+
+\small
+****                                                              :B_columns:
+     :PROPERTIES:
+     :BEAMER_env: columns
+     :BEAMER_opt: T
+     :END:
+
+***** PUT (RFC 9110)                                                  :BMCOL:
+      :PROPERTIES:
+      :BEAMER_col: 0.48
+      :END:
+
+*PUT* (RFC 9110)
+- "Here is the new *complete* state"
+- Omitted fields are gone (or reset to defaults)
+- May create the element at the URL the client chose
+- *Idempotent*
+
+***** PATCH (RFC 5789)                                                :BMCOL:
+      :PROPERTIES:
+      :BEAMER_col: 0.48
+      :END:
+
+*PATCH* (RFC 5789)
+- "Apply these *changes*"
+- Format given by Content-Type, e.g., JSON Merge Patch (RFC 7396),
+  JSON Patch (RFC 6902)
+- Usually does not create
+- *Not necessarily idempotent* ("append", "increment")
+
+****                                                       :B_ignoreheading:
+     :PROPERTIES:
+     :BEAMER_env: ignoreheading
+     :END:
+
+\scriptsize
+#+BEGIN_SRC js
+GET   /users/17  -> {"name":"Ada", "email":"a@x", "role":"admin"}
+PUT   /users/17     {"name":"Ada", "email":"a@y"}    // role is gone
+PATCH /users/17     {"email":"a@y"}                  // role is kept
+#+END_SRC
+
+\small
+- Retry after timeout: PUT is safe to resend; PATCH may need an
+  idempotency key (cf. reply cache)
+
+
+*** POST on an element
+
+- RFC 9110: the target resource processes the body "according to its
+  own semantics" -- the server defines what POST means
+- Three typical uses
+  1. *Element is itself a collection*: create a child, e.g.,
+     ~POST /orders/17/items~ \rightarrow{} ~201 Created~ + ~Location~
+  2. *Trigger an action*: ~POST /orders/17/cancel~ \rightarrow{}
+     ~200~ / ~204~, or ~202 Accepted~
+     - RPC style inside a REST API; REST style would be: 
+       ~PATCH /orders/17 {"status": "cancelled"}~
+  3. *Workaround*: HTML forms only know GET/POST; some proxies, old
+     clients block PUT/PATCH/DELETE \rightarrow{} POST + 
+     ~X-HTTP-Method-Override: PATCH~
+- Always: neither safe nor idempotent \rightarrow{} retries need
+  idempotency keys
+
+
+*** PATCH from a web application
+
+\small
+HTML forms only send GET and POST. Three ways out:
+
+\scriptsize
+*1. JavaScript* intercepts the submit and calls ~fetch~
+#+BEGIN_SRC js
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  await fetch("/users/17", { method: "PATCH",     // uppercase!
+    headers: {"Content-Type": "application/merge-patch+json"},
+    body: JSON.stringify(data) });
+};
+#+END_SRC
+
+****                                                              :B_columns:
+     :PROPERTIES:
+     :BEAMER_env: columns
+     :BEAMER_opt: T
+     :END:
+
+***** Override                                                        :BMCOL:
+      :PROPERTIES:
+      :BEAMER_col: 0.6
+      :END:
+
+*2. Method override* (Rails, Laravel, Spring)
+#+BEGIN_SRC html
+<form method="POST" action="/users/17">
+  <input type="hidden" name="_method"
+         value="PATCH">
+#+END_SRC
+
+***** htmx                                                            :BMCOL:
+      :PROPERTIES:
+      :BEAMER_col: 0.38
+      :END:
+
+*3. Library*, e.g., htmx
+#+BEGIN_SRC html
+<form hx-patch="/users/17">
+#+END_SRC
+
+****                                                       :B_ignoreheading:
+     :PROPERTIES:
+     :BEAMER_env: ignoreheading
+     :END:
+
+- 1, 3: real PATCH on the wire (cross-origin: CORS preflight); code on demand
+- 2: on the wire still POST -- only the server sees PATCH
+
+
+** Loose coupling
+
+*** Loose coupling 
+
+**** Definition                                                  :B_definition:
+     :PROPERTIES:
+     :BEAMER_env: definition
+     :END:
+
+Two components are /loosely coupled/ if one can be changed, moved,
+replaced, or temporarily unavailable without the other having to
+change or fail with it.
+
+****                                                       :B_ignoreheading:
+     :PROPERTIES:
+     :BEAMER_env: ignoreheading
+     :END:
+
+- Test question: /"If I change X here, what must change at the same
+  time over there?"/
+- Coupling \approx{} number of assumptions both sides share
+- "Loose" is only meaningful with respect to a *dimension*
+  - Loose in location, but tight in time? Loose in platform, but tight
+    in data format?
+
+
+*** Dimensions of coupling 
+
+\footnotesize
+#+BEGIN_EXPORT latex
+\begin{tabular}{p{0.18\linewidth}p{0.24\linewidth}p{0.29\linewidth}p{0.2\linewidth}}
+\toprule
+\raggedright\textbf{Coupled in} & \raggedright\textbf{Tight} & \raggedright\textbf{Loose} & \raggedright\textbf{See} \tabularnewline
+\midrule
+\raggedright Location / identity & \raggedright Hard-coded IP and port & \raggedright Name via DNS, service registry, broker & \raggedright Service discovery \tabularnewline
+\raggedright Time & \raggedright Both sides up at the same moment & \raggedright Message stored until receiver is there & \raggedright Message queues \tabularnewline
+\raggedright Synchronisation & \raggedright Caller blocks until reply & \raggedright Asynchronous, callbacks & \raggedright Blocking vs.\ non-blocking \tabularnewline
+\raggedright Interface & \raggedright Exact function signature (RPC) & \raggedright Uniform interface (REST), events & \raggedright REST constraints \tabularnewline
+\raggedright Data format / version & \raggedright Both sides update together & \raggedright Tolerant readers, protobuf field numbers & \raggedright Serialisation \tabularnewline
+\raggedright Platform / language & \raggedright Same runtime (Java RMI) & \raggedright Language-neutral (gRPC, JSON) & \raggedright RPC frameworks \tabularnewline
+\bottomrule
+\end{tabular}
+#+END_EXPORT
+
+\small
+- First three rows = decoupling dimensions of publish/subscribe (later)
+- More facets: Pautasso & Wilde, "Why is the Web loosely coupled?",
+  WWW 2009
+
+
+*** Loose coupling vs. late binding 
+
+- *Late binding*: decide /which/ implementation or address at runtime
+  - Dynamic dispatch, DNS lookup, service registry, following a
+    HATEOAS link
+- = loose coupling in the *location/identity* dimension -- but only there
+  - RPC with registry lookup: still exact signature, same data format,
+    server must be up /now/
+  - Conversely: message queue decouples in time -- nothing is bound late
+
+**** Rule of thumb                                                    :B_block:
+     :PROPERTIES:
+     :BEAMER_env: block
+     :END:
+
+*Coupling*: /which/ assumptions both sides share. \\
+*Binding time*: /when/ these assumptions are fixed. \\
+Late binding moves one kind of assumption (who/where) to runtime --
+it does not remove the others.
+
+
+** CQRS in more detail
+
+*** CQRS: An everyday example
+
+\small
+- /Buying/: the shop checks stock, payment, address -- carefully, one
+  order at a time
+- /Browsing/: product pages, search, "My orders" -- many reads, must
+  be fast
+- Shop keeps separate views for browsing, updated after each change --
+  and you can notice the lag
+
+\footnotesize
+#+ATTR_LATEX: :booktabs 1 :align ll :center 1
+| Online shop                                     | CQRS                 |
+|-------------------------------------------------+----------------------|
+| Clicking "Buy now"                              | Command              |
+| Checkout logic with its checks                  | Write model          |
+| Browsing, searching, looking at "My orders"     | Query                |
+| Product pages, search index, order list         | Read models          |
+| Shop updates these after a sale                 | Events               |
+| Page says "in stock", checkout says "sold out"  | Eventual consistency |
+| New order not yet in "My orders"                | Eventual consistency |
+
+
+*** CQRS in microservices: The problem
+
+- Same shop, now built from microservices -- each owns its own
+  database (see above)
+- The "My orders" page: "Show my orders, with product names and
+  delivery status"
+  - Orders: order service; product names: catalog service; delivery
+    status: shipping service
+  - No SQL join across three databases
+- Option A: ask all three services at query time (/API composition/)
+  - Simple, always up to date
+  - But: three calls per query, the slowest one determines latency
+  - All three must be up /now/ -- tight coupling in time
+- Option B: build a dedicated /read model/ \rightarrow{} next slide
+
+
+*** CQRS in microservices: A read model
+
+#+caption: Services publish events; a separate read model keeps a table shaped for one query
+#+attr_latex: :width 0.95\textwidth :height 0.5\textheight :options keepaspectratio
+#+NAME: fig:cqrs_readmodel
+[[./figures/cqrs_readmodel.pdf]]
+
+\small
+- Services remain owners of their data (write models); read model =
+  derived copy
+- Price: read model lags behind (eventual consistency); extra
+  infrastructure
+- Often combined with, but not the same as, /event sourcing/
 
 
 * Notes                                                            :noexport:
