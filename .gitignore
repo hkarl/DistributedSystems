@@ -256,3 +256,6 @@ TSWLatexianTemp*
 /content/book/book.tex~
 .DS_Store
 /output
+
+# rendered manim videos
+/content/*/videos/media/
