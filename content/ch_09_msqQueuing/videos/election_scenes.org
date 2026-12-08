@@ -1,0 +1,31 @@
+#+TITLE: Scene plan: Raft leader election videos (ch_09)
+
+Code: =election.py=; model and scene base shared with ch_13:
+=../../templates/videos/raftscene.py=. Captions in English (as the slides),
+terms as on the slides "Idea: Randomized self-election" and "Dealing with
+conflicts".
+
+Layout as the MSC variants of the ch_13 Raft videos: cluster top left, message
+sequence chart below. Instead of the log table: one row per server with term,
+"voted for" and the election timer (bar length = random timeout, filled part =
+time left). The MSC clock also runs while time passes without messages, so
+timeouts are visible as empty stretches.
+
+* Scene 1: =LeaderElection= (done, 480p)
+
+- S1 leader of term 1; two heartbeat rounds reset the followers' timers.
+- S1 crashes; timers run down; S3 (shortest timeout) becomes candidate, term 2.
+- RequestVote to all (to S1 lost); S2, S4, S5 adopt term 2, vote for S3,
+  restart their timers; 4 of 5 votes: S3 leader; immediate heartbeats.
+
+* Scene 2: =SplitVote= (done, 480p)
+
+Two timers expire almost together; two candidates in the same term, neither gets
+a majority; candidate timers expire at different times; the next term has a
+winner ("Possible results": nobody wins).
+
+* Scene 3: =NewTermWithoutCrash= (done, 480p)
+
+Heartbeats to one follower get lost; its timer expires; it starts an election
+in a higher term; the old leader sees the higher term and steps down ("Current
+leader votes for a candidate with a higher term number").

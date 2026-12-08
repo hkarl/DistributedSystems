@@ -1,0 +1,264 @@
+#+TITLE: Scene plan: videos for ch_04 (load balancing, proxies, memcached) – draft
+
+Status: all scenes built at 480p: A in =lb.py=, B in =proxy.py=, C in =memcached.py=. Within each
+part, order = proposed priority. Code goes to one file per part (=lb.py=, …), shared building
+blocks from =../../templates/videos/dsscene.py= (nodes, messages with
+event-driven arrival, MSC, captions). Captions English, subtitles via
+=add_subtitles.sh=.
+
+Common idea for the whole chapter: every message box shows its *addresses*
+(=src → dst=, IP:port where it matters) and its *content*. The MSC variant
+(lower half) is the natural way to compare mechanisms by round trips and by
+which node carries how many bytes.
+
+* Part A: Load balancing (slides "Load balancing" … "Summary policy")
+
+** Scene A1: =LBNaive= (slides "Load balancing (LB)", "Naive LB approach")
+   Status: built in =lb.py=, rendered at 480p (2026-12-08).
+
+Statement: the front end cannot simply hand a request to a worker that answers
+directly – the client only accepts packets from the address it talked to.
+
+- Layout: client left, front end (FE, address 1.2.3.2) in the middle, three
+  workers W1–W3 (1.2.3.101–103) right.
+- Client opens a TCP connection to 1.2.3.2 (SYN shown as =C → 1.2.3.2=), FE
+  passes the request to W2.
+- W2 answers =1.2.3.102 → C=. At the client the box is checked against the
+  connection table (client: "expecting 1.2.3.2:80"); mismatch → red cross,
+  dropped (for TCP: RST).
+- Second try: W2 fakes the source address =1.2.3.2 → C=. The client accepts
+  the packet – but W2 never saw the handshake (sequence numbers unknown), so
+  the reply does not fit the connection. Caption: answer to the slide's
+  question "Why does faking … not work?" *if the FE terminates TCP*.
+- Short outlook (one caption): it does work when the FE only forwards packets
+  without terminating TCP (direct server return, Maglev, Ananta) – the
+  :noexport: TODO in the slides.
+
+** Scene A2: =LBMechanisms= (+ =LBMechanismsMSC=) (slides "LB solution 1–4")
+   Status: built in =lb.py=, rendered at 480p (2026-12-08).
+
+Statement: four mechanisms, compared by extra round trips, load on the front
+end, and how sticky the client stays on one worker.
+
+One scene, four rounds, same client and farm; the MSC in the lower half is the
+real content. A tally below the MSC per mechanism: =RTTs until content= and
+=bytes through FE=.
+
+1. Reply via front end (reverse proxy): request and response both pass the FE.
+   Large response box (wider) through the FE: FE bytes counter jumps. FE keeps
+   a table =client → W2= (shown), second request of the same client goes to
+   W2 again (state on the worker, e.g. a shopping cart).
+2. Redirect: FE answers =302 Location: w2.bla.com=; client opens a new
+   connection to W2. MSC shows the extra RTT; FE bytes stay small.
+3. Rewrite addresses: FE (or W) delivers the first page with links rewritten
+   to =w2.bla.com/…=; all further requests go to W2 directly. Extra RTT only
+   once; stickiness for free.
+4. DNS: resolver asks for =web.bla.com=, gets one of three A records (rotating
+   order shown for three clients); clients go straight to their worker. No FE
+   at all – but: caching resolvers (TTL) send a whole ISP to one worker; a
+   failed worker stays in the answers until TTL runs out (show one client
+   failing against the dead W3).
+- Closing: the four tallies side by side.
+
+** Scene A3: =BallsInBins= (slides "How good is random choice?", "Random balls in bins …")
+   Status: built in =lb.py=, rendered at 480p (2026-12-08).
+
+Statement: random choice is surprisingly unbalanced when requests ≈ servers;
+the absolute gap to the ideal grows with the number of requests.
+
+- n = 20 bins in a row, balls (requests) drop one at a time into random bins.
+  Counters: =m=, ideal =m/n=, current maximum, gap = max − m/n.
+- m = n = 20: typical maximum 3–4 although the ideal is 1; several empty bins.
+  Caption with the formula log n / log log n (Θ, whp).
+- Speed up: m = 200, 1000. Bins grow, the relative imbalance shrinks, but the
+  gap (max − m/n) keeps growing, like √(m log n / n).
+- All randomness seeded; numbers computed by the scene and asserted to be
+  typical (e.g. the run is picked among seeds whose max is the median).
+
+** Scene A4: =PowerOfTwoChoices= (slide "Does polling help?", "Summary policy")
+   Status: built in =lb.py=, rendered at 480p (2026-12-08).
+
+Statement: asking just two random servers and taking the less loaded one
+collapses the gap to log log n / log 2 + O(1), independent of m.
+
+- Same bins, split screen: upper row d = 1, lower row d = 2, driven by the
+  *same* random stream (the first choice of each ball is the same in both
+  rows). For d = 2 the two candidate bins light up, the ball goes to the
+  lower one.
+- m = 20, 200, 1000: gap for d = 1 keeps growing, for d = 2 stays at 1–2.
+  Small plot at the side: gap over m for both.
+- d = 3 for comparison: only a small further gain (log d in the denominator).
+
+** Scene A5 (optional): =StaleLoadInfo= (slide "LB policy: which worker to pick?" – push/pull trade-off)
+   Status: built in =lb.py=, rendered at 480p (2026-12-08). Model: 8 workers, 90 % load,
+   reports every 4 s, seed 29 (W6 herd); chart of mean response time over report interval
+   0–8 s from long runs. The slide would need the Mitzenmacher source if it is shown in class.
+
+Statement: "always pick the least loaded" with load reports that arrive only
+periodically is *worse* than random – all requests herd to the same worker;
+two random choices are robust against stale information.
+
+- Workers push their load every T seconds (heartbeat-like messages, cf. the
+  Raft videos). Between reports the FE's view (shown as a second, faded bar
+  per worker) diverges from the true load.
+- Policy "least loaded (stale)": a burst of requests all go to the worker
+  that looked emptiest → it overflows, others idle. Policy "two random
+  choices (stale)": burst spreads.
+- Reference: Mitzenmacher, "How useful is old information?" (IEEE TPDS 2000).
+  Would need a source on the slide if this goes into the lecture.
+
+* Part B: Proxies and caching (slides "Latency and proxies" … "HTTP proxy")
+
+** Scene B1: =ProxyLatency= (+ MSC) (slides "Latency and proxies", "Example proxies: Web caches")
+   Status: built in =proxy.py=, rendered at 480p (2026-12-08).
+
+Statement: a cache near the clients turns the long round trip into a short one
+for every request after the first.
+
+- Layout: two clients and a proxy on the left ("Europe"), origin server far
+  right ("US"); link lengths proportional to latency (10 ms vs 100 ms). The MSC
+  slope makes the difference visible.
+- Client 1 requests =/news=: miss → proxy fetches from origin (long), stores
+  it (cache table on the proxy: key, value, stored at, expires), answers.
+- Client 2 requests =/news=: hit, short round trip. Latency counters per
+  request.
+- Caption: also the origin sees only one request (load, flash crowd).
+
+** Scene B2: =CacheConsistency= (+ MSC) (slide "Issues in caching")
+   Status: built in =proxy.py=, rendered at 480p (2026-12-08). Stale answers marked per round, tally
+   table instead of a red bar.
+
+Statement: three ways to keep a cache consistent, trading staleness against
+messages and server state.
+
+Same setup; the origin changes =/news= at a fixed time. A red bar on the MSC
+marks the interval in which the proxy hands out a stale value.
+
+1. Timeout (TTL): proxy serves its copy until it expires; Squid's heuristic
+   shown on the cache entry: =lifetime = 20 % × (stored − last modified)=
+   (worked example: modified 10 h before caching → 2 h fresh). Stale window
+   visible; no extra messages.
+2. Validation on every request: =GET /news If-Modified-Since: t= → =304 Not
+   Modified= (small box) or =200= with new content. No stale window, one RTT
+   to the origin per request, but small replies.
+3. Server push / invalidation: origin keeps a list of proxies holding
+   =/news= (shown), sends =invalidate /news= on change. Almost no stale
+   window; state at the server; a lost invalidation leaves a stale copy
+   (show it: one proxy misses it) → in practice combined with a TTL.
+- Closing tally: stale time, messages, state at the server.
+
+** Scene B3 (short): =ForwardReverseProxy= (slide "HTTP proxy")
+   Status: built in =proxy.py=, rendered at 480p (2026-12-08).
+
+Statement: same mechanism, different side: a forward proxy acts for clients, a
+reverse proxy for servers (and is exactly LB solution 1).
+
+- Two halves of the screen, both client – proxy – server; a dashed box shows
+  the administrative domain the proxy belongs to (client's network vs.
+  server's network).
+- Request boxes show the header the proxy adds: =X-Forwarded-For: <client
+  IP>=; the server sees the proxy's address as source otherwise.
+- Reverse proxy fans out to two workers: link back to Scene A2.
+
+* Part C: Memcached and consistent hashing (slides "Example: Memcached" … "Memcached: Other features")
+
+** Scene C1: =CacheAside= (+ MSC) (slides "Example: Memcached", "Distributed, shared-nothing cache")
+   Status: built in =memcached.py=, rendered at 480p (2026-12-08).
+
+Statement: the web server, not memcached, decides what is cached: look up,
+on a miss compute/read from the database and store; on a write, delete.
+
+- Layout: two web servers, three memcached nodes M0–M2, one database. Each
+  memcached node shows its key/value table and memory bar.
+- First the naive picture (slide): each web server caches locally → same page
+  twice, other server cannot use it. Then shared memcached.
+- =get page:42= → which node? (client computes it, preview of C2) → miss →
+  DB query (slow, DB load meter rises) → =set page:42= → page served.
+- Second web server: =get page:42= → hit, DB idle.
+- Update: web server writes to DB and sends =delete page:42=; next read
+  misses and refills.
+- Optional caption: why =delete= and not =set= on writes (two concurrent
+  writers can leave an old value; Facebook's leases, Nishtala et al. 2013 –
+  already cited on the slides).
+
+** Scene C2: =ModuloHashing= (slides "Mapping keys to servers", "Simple hashing", "Simple hashing, server added")
+   Status: built in =memcached.py=, rendered at 480p (2026-12-08). Keys 17–56: 6 of 10 and 32 of 40 move.
+
+Statement: hash(key) mod N spreads keys well, but changing N moves almost all
+keys: N/(N+1) of them, 80 % from 4 to 5 servers.
+
+- Keys 17–26 (as in the slide's table) plus ~30 more as small labelled dots,
+  arranged in four server columns by key mod 4.
+- Fifth server appears: every key is re-evaluated mod 5; keys that move fly to
+  their new column (in orange), the others stay. Counter "moved: 6 of 10" for
+  the slide's keys, then 80% over all keys (N/(N+1)).
+- Consequence shown on the cache: every moved key is a miss → DB load meter
+  spikes (link to C1).
+
+** Scene C3: =ConsistentHashing= (slides "Towards better hashing" … "Finding server")
+   Status: built in =memcached.py=, rendered at 480p (2026-12-08). Points 0, 39, 48, 59; S4 at 19 takes 8 of 40
+   keys. Virtual nodes 1/4/100; S2 removed; lookup of key 41.
+
+Statement: on a ring, adding a server only takes over the keys of one arc
+(≈ 1/(N+1)); with many points per server the arcs even out.
+
+- Ring 0..63 (as the slides' distance example). δ(30, 48) = 18 and
+  δ(48, 30) = 46 shown as arcs (slide "Distance: Example").
+- Four servers, one point each; arcs coloured by responsibility (rule as on
+  the slides: from a server's point to the next one). Same keys as C2 drop
+  onto the ring.
+- Add a fifth server: only the keys on one part of one arc change colour.
+  Counter compares with C2 (e.g. 2 of 10 vs. 6 of 10).
+- Uneven arcs: load bars per server (one point each: very unequal). Then 1 → 4
+  → 100 points per server (virtual nodes): bars converge; removing a server
+  now spreads its keys over all others instead of one neighbour.
+- Lookup: client holds the sorted list of all points; binary search for the
+  first point after the key (slide "Finding server").
+
+** Scene C4 (optional): =MemcachedFailure= (slide "Memcached": "Failure: data is not preserved")
+   Status: built in =memcached.py=, rendered at 480p (2026-12-08). 600 keys, 300 req/s, M1 fails at 3 s:
+   179 misses (consistent, 100 points per node) vs. 395 (modulo 3 → 2). Boxes instead of a ring.
+
+Statement: a failed memcached node loses its data; its keys are remapped and
+miss once – the database must absorb the burst.
+
+- Continue from C3 with three servers. M1 fails: its arc(s) go to the
+  neighbours, all those keys miss, DB load meter spikes, then falls as the
+  cache refills.
+- With modulo hashing for comparison: almost every key misses (bigger spike).
+- Caption: no replication in memcached; it is a cache, the DB is the truth.
+
+* Other candidates in this chapter (not requested, lower priority)
+
+- Failure detection (slides "Failure detector …", "Practical detectors"):
+  heartbeat-based detector with timeout; a slow node is suspected wrongly,
+  completeness vs. accuracy. Reuses the heartbeat/timer machinery of the
+  Raft videos.
+- Availability (slides "Computing availability"): timeline of up/down periods
+  of a repairable system, MTTF/MTTR read off, availability = MTTF/(MTTF+MTTR).
+
+* Things noticed in the slides while planning
+
+- "Random balls in bins, m > n log n": "which is not even log n more than
+  ideal case" does not follow from the formula. The gap Θ(√(m log n / n))
+  grows with m and exceeds log n as soon as m > n log n · log n. What
+  shrinks is the *relative* gap. The contrast with d ≥ 2 (gap independent of
+  m) is exactly the point of the next slide.
+- "Random balls in bins, m = n": "with high probability, expected maximum
+  load" mixes two statements; it is "the maximum load is … with high
+  probability".
+- "DNS: Multiple CNAMEs": the title and text speak of multiple CNAMEs/aliases,
+  the example shows multiple A records (which is the usual and correct way).
+  A name may not have several CNAME records (RFC 1034/2181). "Randomly picks
+  one (round robin)": round robin is a rotation, not random; the resolver
+  receives all addresses, the server only rotates their order.
+- "Naive LB approach": the question "Why does faking the front end's IP not
+  work?" has the answer "it does, if the FE does not terminate TCP" (direct
+  server return; Maglev, Ananta – the :noexport: TODO). Worth a sentence.
+- "Memcached": "Implementation of a distributed, consistent hashing scheme" –
+  the memcached servers know nothing of each other or of hashing; the
+  *client library* maps keys to servers, and several clients default to
+  modulo hashing (consistent hashing = e.g. ketama, an option).
+- "Issues in caching", Squid rule: precisely 20 % of (time of caching − Last-
+  Modified) is the default LM-factor; the slide's wording "time between cache
+  entry and last modification" is ambiguous but meant this way.

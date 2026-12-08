@@ -1,0 +1,154 @@
+#+TITLE: Scene plan: P2P / DHT videos (ch_06) – draft
+
+Status: ideas only, nothing built yet. Order below = proposed priority.
+
+Code would go to =p2p.py=, shared building blocks in =../../templates/videos/=
+(=dsscene.py= for nodes, messages, MSC, captions; a new =ringscene.py= for the
+identifier ring). Captions English, as subtitles (=add_subtitles.sh=).
+
+* Common layout (proposal)
+
+- Left/top: the identifier ring (Chord, strawman) or the binary ID tree
+  (Kademlia). Nodes as dots on the ring, labelled =N8=, =N42=, ...; keys as small
+  marks =K54=. The arc a node is responsible for is shaded in its colour.
+- Right: the routing state of the node that currently acts (finger table,
+  Plaxton table, k-buckets), with the entry used in this step highlighted.
+- A hop counter and a "remaining distance" bar (distance on the ring / in
+  digits / XOR) that visibly shrinks per hop.
+- MSC variant (=...MSC=) as for Raft: same in the upper half, message sequence
+  chart in the lower half. Especially useful to contrast *recursive* lookup
+  (Chord, Pastry: request is forwarded) with *iterative* lookup (Kademlia:
+  requester asks each node itself).
+- Lookups are computed by a small model (successor, fingers, prefix tables, XOR
+  buckets), as in the Raft model: the scene only says who looks up which key;
+  the path, tables and hop counts come from the model and are asserted.
+
+* Scene 1: =StrawmanRing= (slides "Strawman DHT", "Properties")
+
+Statement: one routing entry per node is enough for correctness, but a lookup
+takes O(N) hops.
+
+- Ring with m = 6 (IDs 0..63), ten nodes N1 N8 N14 N21 N32 N38 N42 N48 N51 N56
+  (the example of the Chord paper). Responsibility as on the slides (figure
+  =dht.pdf=): a node is in charge of the keys from its own ID up to the next
+  node's ID. (The Chord paper uses the mirrored rule, key → successor; the
+  node IDs below would then have to be read accordingly.)
+- Shade each node's arc; drop keys K10, K24, K54 onto the ring, each slides to
+  its node.
+- Lookup K54 from N8: request walks around the ring node by node (7 or 8
+  hops, depending on the rule, see Scene 2), counter runs along.
+- Double the node count (fade in ten more): same lookup now takes ~16 hops.
+  Caption: "Memory O(1), lookup O(N)".
+- Short (≈ 40 s); could be the opening of Scene 2 instead of its own video.
+
+* Scene 2: =ChordFingers= (slides "Cutting across the ring", "Chord finger tables", "logarithmic search")
+
+Statement: finger i of node n points to the node in charge of n + 2^(i-1)
+(slide "Chord finger tables"); each hop at least halves the remaining distance,
+so a lookup takes O(log N) hops.
+
+- Same ring. Build N8's finger table step by step: draw the target point
+  8+1, 8+2, 8+4, …, 8+32, then the arrow to the node in charge of it; the
+  table on the right fills.
+- Open choice: with the slides' rule, N8's fingers are N8 N8 N8 N14 N21 N38
+  (the first three point to N8 itself) and K54 lies on N51: N8 → N38 → N51,
+  2 hops instead of 7. With Chord's rule (key → successor) the fingers are
+  N14 N14 N14 N21 N32 N42 and the path N8 → N42 → N51 → N56, as in the
+  paper's figure. Chord's rule gives the nicer picture; the slides' rule
+  matches the rest of the chapter. Decide before building.
+- Note in passing: the first fingers coincide, only ~log N different ones.
+- Remaining-distance bar shrinks per hop.
+- Second lookup from another node (e.g. N32 → K10, wrap-around) to show the
+  modulo arithmetic.
+- Closing comparison: strawman vs. Chord hop count for N = 10, 20, 1000.
+
+* Scene 3: =ChordJoinFail= (slides "Node joining …", "Node departure, failure")
+
+Statement: a joining node takes over part of the keys of the node that was in
+charge of its ID; stale fingers cost hops but not correctness as long as
+neighbour pointers are right; a replica on the predecessor survives a crash.
+(Responsibility rule of the slides: keys from a node's ID up to the next node.)
+
+- N26 joins via bootstrap node N1: lookup(26) finds N21 (in charge of 21..31).
+  N21 hands over the keys 26..31 (K30 moves): the keys *from* the new ID on.
+- N26 builds its fingers by lookups; N21 learns its new successor
+  (stabilize). Other nodes' fingers are still stale. A lookup only uses
+  fingers that *precede* the key, so a stale finger never overshoots; it only
+  costs an extra hop. Show that extra hop.
+- Each node also stores its follower's keys (replica, faded), as on the slide
+  "Node departure, failure". N42 crashes; N38 skips it and takes over 42..47,
+  for which it already has the replica: lookup K44 still succeeds.
+- Optional: virtual node IDs (one physical node, three dots of one colour)
+  to show that a crash spreads the load over several nodes (slide
+  "Consistent hashing in DHT?").
+
+* Scene 4: =PlaxtonRouting= (slides "An alternative routing table", "Forwarding", Pastry)
+
+Statement: each hop fixes at least one more hex digit of the destination
+(prefix routing); the leaf set finishes the last step. O(log_16 N) hops.
+
+- Classic example: from 65A1FC to D46A1C (Coulouris et al.).
+- Right side: 65A1FC's table (rows 0–3 as on the slide). Row 0, column D →
+  D13DA3. Matched prefix is highlighted: =D=.
+- D13DA3's table appears: row 1, column 4 → D4213F (=D4=); row 2, column 6 →
+  D462BA (=D46=).
+- D462BA has D46A1C in its leaf set: last hop directly there.
+- Exact intermediate nodes come from the model's tables; the path above
+  follows the textbook figure and is checked against it before building.
+- GUIDs shown left-to-right as digit boxes; the matched prefix grows in colour.
+- Optional MSC: recursive forwarding, answer directly back to the origin.
+
+* Scene 5: =KademliaLookup= (slides "Mainline DHT", "Kademlia")
+
+Statement: distance = XOR, read as an integer; buckets by length of common
+prefix; lookups are iterative and parallel (α queries); every contact also
+refreshes the bucket of the contacted node (symmetry).
+
+- 4- or 5-bit IDs, binary tree layout with nodes as leaves; own node's
+  k-buckets shown as the sibling subtrees along its path (k = 2).
+- XOR distance as a worked example on the side (0110 ⊕ 1011 = 1101 = 13).
+- Lookup of key 1011 from 0110: ask the α = 2 closest known nodes; their
+  replies (closer nodes) come back to the requester; the shortlist on the right
+  re-sorts by distance; repeat until no closer node is returned.
+- MSC variant shows the contrast to Chord/Pastry: all arrows start and end at
+  the requester.
+- Note: the contacted nodes learn the requester and put it in their buckets –
+  routes are learned while looking up (slide "Symmetry entails …").
+
+* Scene 6: =RarestFirst= (slide "Bittorrent")
+
+Statement: with rarest-first, pieces spread evenly and the swarm survives the
+seed leaving; with random selection, a piece can die out.
+
+- Reuses the log table of the Raft videos: one row per peer, one column per
+  piece; filled cell = peer has the piece. Availability count per column
+  below the table.
+- Run twice from the same start (one seed, four leechers): random vs.
+  rarest-first. Seed leaves after a fixed number of rounds. Random: one piece
+  has count 0 → nobody can finish. Rarest-first: all counts ≥ 1.
+- Cheap to build; no ring needed.
+
+* Smaller candidates
+
+- Iterative vs. recursive lookup as its own MSC-only clip (if Scene 5 is not
+  built).
+- Topological embedding: overlay neighbours vs. IP hops (two layers, overlay
+  path drawn on top of an underlay graph) – illustrates the slide "Host
+  integration, with topology?" and the comparison IP vs. overlay routing.
+
+* Things noticed in the slides while planning (all fixed in =ch_06_p2p_ncs.org=)
+
+- Responsibility rule was never stated. The figure (=dht.pdf=) and the
+  join/departure slides consistently use "node in charge of keys from its own
+  GUID up to the next node"; Chord's paper uses the mirrored rule. (Fixed:
+  rule stated on "Strawman DHT", note on "Chord property".)
+- PINGO after "Strawman DHT" asks about Chord's hop count before Chord is
+  introduced.
+- PINGO on the Kademlia slide asks about consistent hashing with virtual IDs;
+  it belongs after "Consistent hashing in DHT?".
+- Kademlia bucket rule: "first n-1 bits are identical" – should add "and bit n
+  differs", otherwise the lists overlap.
+- "Chord … contacts log N nodes" – more exactly O(log N), ½ log₂ N on average
+  in the paper.
+- Pastry: the leaf set appears on the "Forwarding" slide ("forward to some
+  node in leaf set") before it is introduced on the "Pastry" slide.

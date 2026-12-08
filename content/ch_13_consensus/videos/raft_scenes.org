@@ -1,0 +1,99 @@
+#+TITLE: Scene plan: Raft videos (ch_13)
+
+Code: =raft.py=, shared building blocks: =../../templates/videos/dsscene.py=.
+Captions are English (as the slides) and become subtitles (=.srt=, burned in by
+=../../templates/videos/add_subtitles.sh=).
+
+Common layout: cluster of five servers on the left (role and term below each
+node), client top left, log table on the right (one row per server, colour and
+=Tn= = term of the entry, solid = committed, faded = not yet committed), state
+machine contents at the end of each row.
+
+Logs, commit indices and state machines are computed by a small Raft model in
+=raft.py= (AppendEntries receiver rules, leader commit rule of Ongaro/Ousterhout
+Fig. 2). Every message is handled by its receiver when it arrives. Scenes only
+start requests, rounds and elections, crash and restart servers, split the
+network, and decide which message is slow or lost.
+
+Each scene also exists as =...MSC=: the same in the upper half, a message
+sequence chart in the lower half.
+
+Status: all scenes below render at 480p (=manim -ql=); 1080p after approval.
+
+* Scene 1: =LogReplication= (slides "Basic operation for log replication", "Committing on followers")
+
+Statement: an entry is committed once a majority stores it; followers learn
+about the commit only with the next AppendEntries; the leader retries until
+every follower has the entry.
+
+- Start: S1 leader of term 2, all logs =[1: x←1 (T1), 2: y←2 (T2)]=, committed.
+- Client sends =x←3=; S1 appends entry 3 (uncommitted).
+- AppendEntries =3: x←3, prev 2/T2, commit 2= to S2–S5: S5 lost, S4 delayed.
+- S2, S3 check the predecessor, append, ack. Majority (S1, S2, S3): S1 commits,
+  applies, answers the client.
+- Followers still show entry 3 as uncommitted. Delayed message reaches S4.
+- Next round: heartbeats with commit 3 to S2–S4; S5 gets entry 3 again (retry).
+  All commit and apply; followers never answer the client.
+
+* Scene 2: =LogRepair= (slides "Problem: Leader crash", "Options", "Consequence")
+
+Statement: a new leader does not ask for the followers' logs. The consistency
+check (predecessor index and term) finds where a follower's log diverges;
+conflicting uncommitted entries are overwritten, missing ones filled in. The
+leader only appends.
+
+- Start: S1 (old leader, term 2) crashed after sending =4: y←8= only to S5.
+  S2 leader of term 3 (votes from S3, S4). S4 lacks entry 3, S5 has extra entry 4.
+- Client sends =z←4=; S2 appends it as entry 4 of term 3.
+- AppendEntries =4: z←4, prev 3/T2= to all: S1 lost (crashed); S3 ok; S5 deletes
+  its conflicting entry 4 and appends; S4 rejects (no entry 3).
+- Entry 4 (current term) on S2, S3, S5: commit, apply, answer client.
+- Retry for S4 with =prev 2/T1=, entries 3 and 4: accepted.
+- Heartbeat with commit 4. =y←8= is gone: it was never committed.
+
+* Scene 3: =Partition= (slides "Network partition", "Healing network partition")
+
+Statement: a leader in the minority cannot commit; the majority elects a new
+leader; after healing, the old leader steps down and its uncommitted entry is
+replaced. No split brain.
+
+- Start: S1 leader of term 2, all logs =[1: x←1 (T1), 2: y←2 (T2)]=.
+- Partition {S1, S2} | {S3, S4, S5}. Client sends =x←3= to S1: entry 3 only on
+  S1 and S2, not committed; the client gets no answer.
+- S3 becomes candidate for term 3, wins with S4 and S5.
+- Client resends =x←3= to S3: committed with S4 and S5.
+- Partition heals. S3's heartbeat: S1 steps down; S1 and S2 replace their entry 3
+  of term 2 with S3's entry of term 3.
+
+* Scene 4: =RestrictedElection= (slide "Restricted leader election")
+
+Statement: a server votes only for a candidate whose log is at least as up to
+date as its own; a server that lacks a committed entry cannot win.
+
+- Start: S1 leader of term 2; entry =3: x←3 (T2)= committed on S1, S2, S3; S4
+  and S5 lack it. S1 crashes.
+- S4 candidate for term 3 (last 2/T2): S2 and S3 refuse (longer log) but adopt
+  term 3; S5 votes for S4. 2 of 5: no leader.
+- S2 candidate for term 4: S3, S4, S5 vote for it. Its heartbeats repair S4, S5.
+- Committing and electing both need a majority; they overlap.
+
+* Scenes 5 and 6: =NoCommitPreviousTerm=, =CommitCurrentTerm= (slides "Majority acknowledges entries from previous terms", "Solution")
+
+Fig. 8 of the Raft paper, one script with two endings (attribute =branch=).
+
+- Start: S1 leader of term 2, entry =2: y←2 (T2)= only on S1 and S2. S1 crashes.
+- S5 leader of term 3 (votes S3, S4; S2 refuses). S1 restarts and learns term 3
+  from S5's heartbeat. S5 takes =y←9= as entry 2 of term 3, crashes.
+- S1 leader of term 4 (votes S2, S3, S4); its heartbeats bring entry 2 (T2) to S3
+  and S4: on a majority, but not committed. Client sends =z←4=: entry 3 (T4) on S1.
+- =NoCommitPreviousTerm=: S1 crashes. S5 restarts; its first election (term 4)
+  fails (everyone voted in term 4), the second (term 5) wins: last term 3 beats 2.
+  Its heartbeats overwrite entry 2 (T2) on S2, S3, S4. Had S1 committed it, a
+  committed entry would be lost.
+- =CommitCurrentTerm=: S1 replicates entry 3 to S2, S3 (S4's copy lost) and
+  commits it, and with it entry 2. S1 crashes, S5 restarts: term 4 fails, term 5
+  gets only S4's vote. Entries 2 and 3 are safe.
+
+* Further candidates
+
+- =Election=: timeouts, RequestVote, split vote: in ch_09 (=../../ch_09_msqQueuing/videos/election.py=).
