@@ -78,12 +78,14 @@
   - Observable from outside of the system 
   - E.g., incorrect memory value might cause observable misbehavior,
     or it might be correct (e.g., redundancy)  
-\pause 
+
+*** Fault, error, failure: terminology
+
+- Chain: fault $\rightarrow$ error $\rightarrow$ failure, each step
+  may be stopped
 - Hence: proper terminology would be to talk about *error-tolerant*
   systems, but *fault-tolerant* is established practice  
 \pause
-
-
 
 **** PINGO!                                                       :B_alertblock:
      :PROPERTIES:
@@ -170,10 +172,10 @@
 
 **** Aside: SLA, SLO 
 
-- \gls{SLO}: Defines a target value for a measureable
+- \ac{SLO}: Defines a target value for a measureable
   quantity (e.g., availability, packet losses, percentiles of response
   time, \dots), typically averaged over certain periods 
-- \gls{SLA}: Contract specifying SLOs, payments, penalties for failing
+- \ac{SLA}: Contract specifying SLOs, payments, penalties for failing
   to meet SLOs 
 
 
@@ -350,8 +352,7 @@ function $h(t)$ as  the rate of failures in interval $(t, t + \delta
 t)$, given that system has survived up to time $t$, for $\delta t
 \rightarrow 0$. 
 
-$$ h(t) = \lim _{\delta t \rightarrow 0} \frac{P(X < t + \delta t| X >
-t)}{\delta t} $$ 
+$$ h(t) = \lim _{\delta t \rightarrow 0} \frac{P(X < t + \delta t| X > t)}{\delta t} $$ 
 
 *** Hazard rate
 
@@ -432,22 +433,18 @@ Real-life devices often have a bathtub-style hazard rate:
 How to operate redundant resources? 
 
 - *Cold* standby
-  - Redundant resource powered off, needs to be
-    installed and booted at failure time  \pause 
+  - Redundant resource powered off; installed and booted at failure
+    time  \pause 
 - *Warm* standby
   - Redundant resource installed and running, but does
     not process anything  
-  - At failure, put necessary state from failed resource; trigger
-    processing  \pause 
+  - At failure: load necessary state, trigger processing  \pause 
 - *Hot* standby
-  - Redundant resource installed and running, but does not process
-    anything 
-  - Necessary state is mirrored continuously (ideally, within fixed
-    deadlines) 
+  - Like warm, but necessary state is mirrored continuously (ideally,
+    within fixed deadlines) 
   - Only one output is used (e.g., after voting) \pause
 - *Active/active*
-  - Both actual and redundant resource are up and running, process all
-    requests, outputs of both systems are acted upon 
+  - Both resources process all requests; outputs of both are used 
 \pause
 
 
@@ -778,7 +775,7 @@ Replication of a server can lead to consistency problems
 
 
 #+CAPTION: Proxy between client and server
-#+ATTR_LaTeX: :width 0.65\linewidth
+#+ATTR_LaTeX: :width 0.65\linewidth :height 0.35\textheight :options keepaspectratio
 #+NAME: fig:proxy
 [[./figures/proxyServer.pdf]]
 
@@ -894,7 +891,7 @@ To improve performance, use multiple servers (server farm)
 
 
 #+CAPTION: Naive load balancing approach 
-#+ATTR_LaTeX: :width 0.95\linewidth :options page=1
+#+ATTR_LaTeX: :width 0.95\linewidth :height 0.36\textheight :options page=1,keepaspectratio
 #+NAME: fig:test
 [[./figures/LB.pdf]]
 
@@ -933,7 +930,10 @@ To improve performance, use multiple servers (server farm)
 - Cons:
   - Keeps considerable overhead on front end
   - Needs to hold *state* to map client to worker (if consecutive
-    requests are related to each other) 
+    requests are related to each other)
+- Variant: front end only forwards packets, does not terminate TCP
+  - Worker then can reply directly with front end's address as source
+    (*direct server return*), e.g., Maglev \cite{Eisenbud2016:Maglev}
 
 
 *** LB solution 2: Redirect from frontend 
@@ -943,7 +943,7 @@ FE answers with a redirect to point to chosen server
 - Incurs additional round trip time! 
 
 #+CAPTION: Load balancing: Redirect 
-#+ATTR_LaTeX: :width 0.65\linewidth :options page=3
+#+ATTR_LaTeX: :width 0.65\linewidth :height 0.5\textheight :options page=3,keepaspectratio
 #+NAME: fig:lb_redirect
 [[./figures/LB.pdf]]
 
@@ -955,7 +955,7 @@ worker node
 
 
 #+CAPTION: Load balancing: Rewrite HTML page
-#+ATTR_LaTeX: :width 0.95\linewidth :options page=4
+#+ATTR_LaTeX: :width 0.95\linewidth :height 0.5\textheight :options page=4,keepaspectratio
 #+NAME: fig:lb_rewrite
 [[./figures/LB.pdf]]
 
@@ -966,7 +966,7 @@ Idea: inform DNS about multiple IP addresses  for the same name
 - Let DNS choose worker! 
 
 #+CAPTION: Load balancing: DNS picks worker 
-#+ATTR_LaTeX: :width 0.75\linewidth :options page=5
+#+ATTR_LaTeX: :width 0.75\linewidth :height 0.5\textheight :options page=5,keepaspectratio
 #+NAME: fig:lb_dns
 [[./figures/LB.pdf]]
 
@@ -1040,10 +1040,13 @@ web.bla.com IN CNAME  bla.com
 
 
 
-*** DNS: Multiple CNAMEs 
+*** DNS: Multiple A records
 
-- DNS can also provide *multiple aliases for one name* 
-  - Then, randomly picks one (round robin) 
+- DNS can also provide *multiple addresses for one name*: several A
+  records
+  - The server returns all of them, rotating their order from answer
+    to answer (*round robin*); clients usually use the first one
+  - (Not with CNAMEs: a name may have only one CNAME record)
 
 
 #+BEGIN_EXAMPLE
@@ -1099,7 +1102,7 @@ web.bla.com     IN A      1.2.3.103
 
 
 
-- DNS approach suggested: random choice
+- DNS approach suggested: rotation, effectively a random choice
 - Alternatives? 
 #+BEAMER: \pause
 
@@ -1130,9 +1133,9 @@ web.bla.com     IN A      1.2.3.103
 
 *** Random balls in bins,  $m=n$ 
 
-For the case of $m=n$, with high probability, expected maximum load is 
+For the case of $m=n$, with high probability, the maximum load is
 
-$$ \frac{\log n}{\log \log n} \cdot (1 + o(1))$$ 
+$$ \frac{\log n}{\log \log n} \cdot (1 + o(1))$$
 
 I.e., it is (slower than) logarithmic in $n$. Not good! 
 
@@ -1140,12 +1143,13 @@ Note: with high probability means $1-o(1)$, i.e., approaching 1.
 
 *** Random balls in bins,  $m > n \log n$ 
 
-For $m > n \log n$, expected maximum load is 
+For $m > n \log n$, with high probability, the maximum load is
 
-$$ \frac{m}{n} + \Theta\left( \sqrt{\frac{m \log n}{n}} \right),  $$
+$$ \frac{m}{n} + \Theta\left( \sqrt{\frac{m \log n}{n}} \right)  $$
+\cite{Raab1998:ballsinbins}
 
-which is not even $\log n$ more than ideal case
-\cite{Raab1998:ballsinbins}! 
+- Relative to the ideal $m/n$, the excess shrinks as $m$ grows
+- But the absolute excess keeps *growing* with $m$ (like $\sqrt{m}$)
 
 *** Does polling help? 
 
@@ -1156,11 +1160,12 @@ which is not even $\log n$ more than ideal case
 
 #+BEAMER: \pause
 
-For $m \geq n$, expected maximum load is 
+For $m \geq n$, with high probability, the maximum load is
 
-$$  \frac{\log \log n}{\log d} + \frac{m}{n} + \Theta(1) $$ 
+$$  \frac{\log \log n}{\log d} + \frac{m}{n} + \Theta(1) $$
 
-Improving on blind random choice already for $d=2$!
+Improving on blind random choice already for $d=2$! The excess over
+$m/n$ no longer depends on $m$
 \cite{DBLP:journals/siamcomp/AzarBKU99} in general,
 \cite{berenbrink2006:heavily_loaded_allocations} for heavy loads
 \pause
@@ -1229,8 +1234,8 @@ Improving on blind random choice already for $d=2$!
     (or refer to source) 
 - When to update? (a cache consistency protocol) 
   - Based on simple timeout value
-    - E.g., Squid: $T_\mathrm{timeout}$ = 20% of time between cache
-      entry and last modification
+    - E.g., Squid: $T_\mathrm{timeout}$ = 20% of the age of the
+      object when it was cached (time since its last modification)
   - Upon request, ask original server for status
     - Hopefully, smaller and faster than asking for actual value
   - Server pushes update to all proxies that have a copy
@@ -1499,7 +1504,7 @@ Color indicates responsible server
 
 
 #+CAPTION: Consistent hashing
-#+ATTR_LaTeX: :width 0.85\linewidth :options page=2
+#+ATTR_LaTeX: :width 0.85\linewidth :height 0.4\textheight :options page=2,keepaspectratio
 #+NAME: fig:consistent_hashing 
 [[./figures/consistentHashing/hashing.pdf]]
 \pause
@@ -1528,7 +1533,7 @@ When adding a server, most values' keys stay with the same server
 
 
 #+CAPTION: Consistent hashing, four servers
-#+ATTR_LaTeX: :width 0.85\linewidth :options page=2
+#+ATTR_LaTeX: :width 0.85\linewidth :height 0.55\textheight :options page=2,keepaspectratio
 #+NAME: fig:consistent_hashing_four  
 [[./figures/consistentHashing/hashing.pdf]]
 
@@ -1539,7 +1544,7 @@ When adding a server, most values' keys stay with the same server
 
 
 #+CAPTION: Consistent hashing, five servers
-#+ATTR_LaTeX: :width 0.85\linewidth :options page=3
+#+ATTR_LaTeX: :width 0.85\linewidth :height 0.55\textheight :options page=3,keepaspectratio
 #+NAME: fig:consistent_hashing_five  
 [[./figures/consistentHashing/hashing.pdf]]
 
@@ -1564,10 +1569,11 @@ When adding a server, most values' keys stay with the same server
 
 *** Memcached
 
-- Implementation of a distributed, consistent hashing scheme to be
-  used as a cache
-- Clients need to know points of each server, to be able to contact
-  correct server
+- Distributed cache; servers are independent of each other
+- *Client library* maps keys to servers, typically by consistent
+  hashing (e.g., library ketama; some clients default to modulo!)
+  - Clients need to know points of each server, to be able to contact
+    correct server
 - Gracefully deals with server addition/failure
   - Failure: Data is *not* preserved; server responsibility is
     reshuffled 
