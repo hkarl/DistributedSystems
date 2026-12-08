@@ -1,0 +1,193 @@
+#+TITLE: Scene plan: videos for ch_80 (Kubernetes control loop, requests/limits, image layers) – draft
+
+Status: K1–K3 built and checked at 480p (=k8s.py=: =Reconciliation=,
+=ReconciliationMSC=, =RequestsLimits=; =layers.py=: =ImageLayers=). Reuses
+=../../templates/videos/dsscene.py= (messages as events in sim time, MSC,
+captions) and the box participants of =../../ch_04_improving_CS/videos/lb.py=
+(=BoxScene=, =RoundMSC=). Captions English, subtitles via =add_subtitles.sh=.
+
+Deviations from the draft below, as built:
+- K1: parts 2 and 3 are separate rounds (delete a pod; scale to 2, which
+  deletes the youngest pod web-d); the node failure runs with 2 replicas, so
+  the replacement web-e goes to the empty node 1. Rounds 4 (node fails,
+  NotReady) and 5 (eviction after 5 min, new pod) are separate MSC rounds.
+  etcd is the API server's storage ("+ etcd"); object list shows the stored
+  objects incl. =Node 2: NotReady=.
+- K2: placement asserted (least allocated, ties to the lowest node); the
+  pending pod is a batch job (1300m). Phase 3 uses node 2 later with a
+  database replica (Guaranteed); web-2 grows to 1200Mi, memory.available
+  46Mi < 100Mi, ranking asserted (web-2, itemstore, web-3, db-2).
+- K3: no second image; shipping shown as "base on the host already, the
+  layers above pulled". Sizes illustrative.
+
+* Scene K1: =Reconciliation= (+ =ReconciliationMSC=) (slides "Kubernetes architecture: the control plane", "From pods to deployments", "Declarative approach", "Continuous reconciliation", "Reconciliation: Example")
+
+Statement: nobody tells Kubernetes what to *do*; components only write
+desired or observed state to the API server and react to changes they see
+there. A failed node, a deleted pod, a changed replica count: all handled by
+the same loop "compare desired with actual, act on the difference".
+
+Participants (boxes): =kubectl=, =API server= (with =etcd= next to it as its
+store), =controller= (Deployment/ReplicaSet controllers of the controller
+manager), =scheduler=, three nodes =N1=–=N3=, each with its =kubelet= and a
+row of pod slots. Next to the API server a small "object list" that shows
+what is stored: =Deployment web: replicas 3=, then =Pod web-a (node: –)=, …
+
+1. =kubectl apply= (part 1, the happy path)
+   - =kubectl= → API server: =Deployment web, replicas: 3= (the YAML from
+     the slides, shortened; a stateless web app, unlike the itemstore
+     example, which must stay at one replica). API server → etcd: stored.
+     Object list gains the Deployment.
+   - Watch notification (dashed arrow) API server → controller: "new
+     Deployment". Controller compares: desired 3, actual 0 → creates three
+     Pod objects (one message, three entries =web-a/b/c, node: –=).
+     Caption: the controller does not start anything, it only writes
+     objects. (One line: Deployment → ReplicaSet → Pods; the scene folds
+     both controllers into one box.)
+   - Watch → scheduler: three unscheduled pods. Scheduler picks nodes,
+     writes bindings (=web-a → N1=, …). Object list updates.
+   - Watch → kubelets: each kubelet sees "a pod bound to me" and starts the
+     container (pod slot fills, small container icon). Kubelets report
+     status =Running= back to the API server.
+   - MSC: no arrow ever goes from controller to scheduler or to a kubelet
+     directly; all arrows touch the API server line. Caption points this out.
+2. =kubectl delete pod web-b= (part 2)
+   - The pod disappears; the controller is notified, compares 3 vs 2, creates
+     =web-d=; scheduler binds it, kubelet starts it. Caption: deleting a pod
+     managed by a Deployment does not reduce the count; change the
+     description instead.
+   - =kubectl scale= / edit =replicas: 2=: the controller deletes one pod.
+     Same loop, other direction.
+3. Node failure (part 3, the slides' example)
+   - Kubelets send heartbeats (Lease updates, every 10 s) to the API server
+     (small periodic arrows, as in the Raft videos).
+   - N2 crashes (box crossed, its MSC line dashed). Heartbeats stop.
+   - After the node-monitor grace period (under a minute by default) the
+     node controller marks N2 =NotReady= (object list); its pods get a
+     taint =unreachable=. Timeline label: "after about 5 minutes"
+     (default toleration 300 s) → the pods on N2 are marked for deletion.
+   - Controller: active pods 2 < 3 → new pod; scheduler places it on N1 or
+     N3; kubelet starts it. Caption: the pod did not move; a new one was
+     made (the slide's "pods never move").
+   - The time axis is compressed (a clock label shows 0 s, 10 s, 40 s,
+     5 min); sim time and MSC stay readable.
+4. Closing caption: desired state in etcd, observed state reported by the
+   kubelets, controllers close the gap: "converges eventually", no timing
+   guarantee (slide "Continuous reconciliation").
+
+Variants: MSC variant with lines kubectl, API, controller, scheduler, N1, N2,
+N3 (etcd as marks on the API line, to keep 7 lines). Parts 1–3 as rounds
+(=RoundMSC.clear()= between them).
+
+Open choice: show etcd as its own participant (one more hop per write, more
+faithful) or as the API server's storage (fewer arrows). Draft: storage, with
+a mark "stored in etcd" on the API line.
+
+Possible bridge: etcd keeps its data consistent with Raft (ch. 13): 3 or 5
+control-plane nodes tolerate 1 or 2 failures. A caption here, or a sentence
+on the slide "How many nodes should a cluster have?", which does not mention
+the quorum yet.
+
+* Scene K2: =RequestsLimits= (slides "Resources: requests and limits", YAML example with =requests= / =limits=)
+
+Statement: the scheduler places pods by their *requests*, not by what they
+use; at run time the *limits* apply: CPU is throttled, memory beyond the
+limit kills the container, and under memory pressure the pods above their
+request go first.
+
+Layout: three nodes as tall boxes, each with two bars (CPU, memory) showing
+allocatable capacity (e.g. 2 CPU = 2000m, 4 GiB). Inside, stacked blocks for
+pods: outline = request (reserved), fill = current usage, dashed line = limit.
+A queue of pending pods at the left.
+
+1. Placement by requests
+   - Pods arrive one by one: the itemstore pod from the slides (requests
+     100m / 128Mi, limits 500m / 256Mi), plus a few larger ones (e.g. a
+     database 1000m / 2Gi). The scheduler filters nodes whose unreserved
+     capacity covers the request (non-fitting nodes greyed for a moment),
+     then picks one (scoring: e.g. least allocated). Block drops into the
+     node.
+   - A pod that does not fit anywhere by requests stays =Pending=, although
+     the nodes' actual usage (fill) is low. Caption: requests are
+     reservations; the scheduler does not look at current usage.
+   - Optional bridge to ch. 4: choosing among the fitting nodes is a
+     load-balancing decision; large clusters score only a sample of nodes
+     (=percentageOfNodesToScore=), not unlike d random choices.
+2. Run time: CPU
+   - Usage of one pod rises above its request: allowed while the node has
+     spare CPU. At the limit (500m) the fill stops: throttled (the work
+     takes longer; a small "latency" counter grows). Nobody is killed.
+3. Run time: memory
+   - A pod with a memory leak: fill rises past the request, reaches the
+     limit (256Mi) → container killed (OOMKilled, red flash), restarted by
+     the kubelet (restart counter 1), usage starts low again.
+4. Overcommitment and eviction
+   - Several pods with limits above their requests use more than they
+     requested at the same time; the node's actual memory use approaches
+     capacity (node bar turns orange): memory pressure.
+   - The kubelet evicts first the pods whose usage exceeds their request
+     (one block flies out, becomes a pending pod, is rescheduled elsewhere by
+     K1's loop). A pod with requests = limits stays.
+   - Caption: QoS classes in one line (Guaranteed: requests = limits;
+     Burstable; BestEffort: none), as the reason for this order.
+5. Closing caption: set requests to what a pod really needs (placement and
+   protection), limits to what it may use at most.
+
+Check before building: the eviction order in the current kubelet docs
+(usage above requests first, then priority, then usage relative to requests)
+and the OOM behaviour for containers vs. node-level OOM; keep the scene to
+the statements on the slide plus the QoS line.
+
+* Scene K3: =ImageLayers= (slides "Flexibly sharing, reusing files?", "Neat package: Docker", "Dockerfile example")
+
+Statement: an image is a stack of read-only layers, shared by every container
+and every image that uses them; each container adds only a thin writable
+layer on top, and a write copies the file up first.
+
+Layout: layers as horizontal slabs, bottom to top; a "merged view" (the file
+tree the process sees) to the right; a disk usage counter.
+
+1. Building the image from the slides' runtime stage
+   - =FROM python:3.13-slim= → base layers appear (one slab, labelled).
+     Each following instruction that changes files adds a slab: =RUN
+     adduser …=, =COPY --from=builder /install …=, =COPY app.py=, =COPY
+     templates/=, =RUN mkdir …=. Instructions that only set metadata
+     (=WORKDIR=, =USER=, =EXPOSE=, =CMD=) add no files (shown as a note,
+     not a slab).
+   - Rebuild after editing =app.py=: the layers below stay (cache hit, green
+     tick), the =COPY app.py= layer and everything above it are rebuilt.
+     Caption: put rarely changing steps first (dependencies before code) –
+     the reason for the order in the slides' Dockerfile.
+2. Three containers
+   - Three containers start from the image: each gets its own thin
+     read/write layer on top; the read-only stack is drawn once, with three
+     arrows. Disk counter: image once + three small layers (vs. three full
+     copies).
+   - A second image, also based on =python:3.13-slim=, shares the base slabs
+     (they light up in both stacks).
+3. Reading, writing, deleting (OverlayFS)
+   - Read =/usr/local/lib/…/flask=: the lookup goes from the top layer down
+     to the first layer that has the file; the merged view shows it.
+   - Write =/app/data/items.db= in container 1: the file only exists in a
+     lower layer → copied up into container 1's writable layer, then
+     changed (copy-on-write). Containers 2 and 3 still see the original.
+   - Delete a file in container 2: a "whiteout" entry in its writable layer
+     hides the lower file; the lower layer is unchanged.
+   - Caption: the writable layer disappears with the container; data to
+     keep belongs in a volume (=VOLUME ["/app/data"]= in the slides'
+     Dockerfile; shown as a box outside the stack).
+4. Closing caption: layers make images cheap to store, ship (only missing
+   layers are pulled from the registry) and start.
+
+* Things noticed in the slides while planning
+
+- "How many nodes should a cluster have?" is about worker nodes; the
+  control plane's size (3 or 5 etcd members for a Raft quorum, ch. 13)
+  is not mentioned anywhere in the chapter.
+- "Reconciliation: Example": "after a timeout (default: about 5 minutes)"
+  – this is the default toleration of the =unreachable= taint (300 s);
+  detecting the node as =NotReady= takes under a minute before that. The
+  slide is fine as a simplification.
+- The YAML example uses =replicas: 1= because of SQLite and a
+  ReadWriteOnce volume; K1 uses a stateless app with three replicas and
+  should say so, to avoid a contradiction with the slides.
