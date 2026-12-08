@@ -138,21 +138,16 @@ When a node looks for a key:
 
 *** Strawman DHT 
 
+- Responsibility: a server is in charge of all keys from its own GUID
+  up to (excluding) the next higher server GUID
+  - Modulo maximum GUID: the ID space is a ring
 - Overlay neighbourhood: Each server only knows (GUID, IP) of server
   with next higher GUID
-  - Modulo maximum GUID
 - Routing table hence trivial: only a single entry
 - Forwarding hence trivial: desired key locally available, or send to
-  next server 
+  next server
 
-\pause
-**** PINGO!                                                       :B_alertblock:
-     :PROPERTIES:
-     :BEAMER_env: alertblock
-     :END:
-
-[[pingo://pingo.coactum.de/711130/6a3d1386487dc20008988722][How many nodes does Chord contact on average to find the node responsible for a random GUID in a ring of N nodes?]]
-*** Strawman DHT \textendash{} Visualization 
+*** Strawman DHT \textendash{} Visualization
 
 
 #+CAPTION: A simple, ring-based DHT with one routing entry per node
@@ -237,10 +232,21 @@ For two example nodes, cross-cutting links are shown
 [[pingo://pingo.coactum.de/711130/6a3d1386487dc2000898871c][In Chord's finger table for a node with GUID n using m-bit identifiers what is the i-th finger entry pointing to?]]
 *** Chord property: logarithmic search 
 
-- With high probability, Chord contacts $\log N$  nodes to find node
+- With high probability, Chord contacts $O(\log N)$ nodes to find node
   in charge of a random GUID
   - $N$ is number of nodes in the Chord ring
-- Proof idea: Distance halving 
+  - On average about \( \frac{1}{2} \log_2 N \)
+- Proof idea: Distance halving
+- Note: The Chord paper uses the mirrored responsibility rule (key
+  belongs to the first node with GUID $\geq$ key); nothing else changes
+
+\pause
+**** PINGO!                                                       :B_alertblock:
+     :PROPERTIES:
+     :BEAMER_env: alertblock
+     :END:
+
+[[pingo://pingo.coactum.de/711130/6a3d1386487dc20008988722][How many nodes does Chord contact on average to find the node responsible for a random GUID in a ring of N nodes?]]
 
 *** Node joining and routing table construction 
 
@@ -330,7 +336,9 @@ Content of cells?
 *** Routing table plus local neighbors 
 
 - In addition, keep information about some local neighbors
-  - Local in the overlay graph, *not* in the IP sense! 
+  - Local in the overlay graph, *not* in the IP sense!
+  - The nodes with the next lower and next higher GUIDs
+  - Pastry calls them the *leaf set*
 
 
 *** Forwarding 
@@ -340,12 +348,12 @@ Forwarding based on this routing table towards a destination GUID $n$:
 2. If not, check whether any of the local neighbors is in charge;
    forward directly if so
 3. If not, find first row $r$  where $v$ and $n$ differ
-4. Use the entry in row $r$, column is the $(r+1)$st digit of $n$
+4. Use the entry in row $r$, column is the \((r+1)\)st digit of $n$
 5. If none, backtrack to row with fewer coinciding digits
 
 \pause
 
-If no entry at all found, forward to some node in leaf set 
+If no entry at all found, forward to the local neighbor closest to $n$
 \pause
 
 Note: Variants exist 
@@ -539,7 +547,15 @@ What is the main practical problem with broadcast-based bootstrapping in large P
   - Reminder: Node has multiple, /virtual/ IDs under which it acts
   - Ameliorates reconfiguration burden
 - Same technique applies here: Each node chooses multiple (even many)
-  IDs for which it assumes responsibility 
+  IDs for which it assumes responsibility
+
+\pause
+**** PINGO!                                                       :B_alertblock:
+     :PROPERTIES:
+     :BEAMER_env: alertblock
+     :END:
+
+[[pingo://pingo.coactum.de/711130/6a3d1386487dc20008988746][What problem does consistent hashing with multiple virtual node IDs (tokens) solve in a DHT?]]
 
 
 *** Comparison: IP routing vs overlay routing 
@@ -679,17 +695,10 @@ Which generation of P2P systems first achieved a bounded (O(log N)) number of ho
 - Routing table 
   - For each bit position of the key, store a list of neighbours 
     - List entry typically: neighbour key, IP address, port 
-  - Nodes in bit n’s list: first n-1 bits are identical with own key 
-  - List length typically limited by globally known constant 
-- Extension: don’t do XOR on individual bits, but on groups of bits 
-
-\pause
-**** PINGO!                                                       :B_alertblock:
-     :PROPERTIES:
-     :BEAMER_env: alertblock
-     :END:
-
-[[pingo://pingo.coactum.de/711130/6a3d1386487dc20008988746][What problem does consistent hashing with multiple virtual node IDs (tokens) solve in a DHT?]]
+  - Nodes in bit n’s list: first n-1 bits are identical with own key,
+    bit n differs
+  - List length typically limited by globally known constant
+- Extension: don’t do XOR on individual bits, but on groups of bits
 
 *** \href{https://github.com/savoirfairelinux/opendht}{OpenDHT} 
 
