@@ -1,0 +1,68 @@
+#+TITLE: Lecture videos: recommended viewing order
+
+Order of the chapters as in the lecture; within a chapter, the videos follow
+the slides they belong to (slide titles in quotes), with the exceptions noted.
+Video files: =<chapter>/videos/media/videos/<module>/1080p60/<Scene>_subtitles.mp4=
+(subtitles burned in) or =…_with_subtitles.mp4= (switchable subtitle track).
+
+"+ MSC": a second version of the same story with a message sequence chart
+below the picture. Watch one of the two; the MSC version suits a second
+viewing or students who want to follow the exact message order.
+
+Cross-chapter dependencies:
+- ch_04 =ConsistentHashing= introduces the ring that ch_06 (Chord) builds on.
+- ch_09's election videos come before ch_13's Raft videos, which assume how a
+  leader is elected.
+
+* ch_04 Improving client/server (=lb.py=, =proxy.py=, =memcached.py=)
+
+1. =LBNaive= – "Naive LB approach"
+2. =LBMechanisms= (+ MSC: =LBMechanismsMSC=) – "LB solution 1" … "LB solution 4"
+3. =BallsInBins= – "How good is random choice?", "Random balls in bins"
+4. =PowerOfTwoChoices= – "Does polling help?", "Summary policy: Random load balancing"
+5. =StaleLoadInfo= (optional) – belongs to "LB policy: Which worker to pick?",
+   but watch it after 4: it compares two random choices with least loaded
+6. =ProxyLatency= (+ MSC: =ProxyLatencyMSC=) – "Latency and proxies", "Example proxies: Web caches"
+7. =CacheConsistency= (+ MSC: =CacheConsistencyMSC=) – "Issues in caching"
+8. =ForwardReverseProxy= – "HTTP proxy"
+9. =CacheAside= (+ MSC: =CacheAsideMSC=) – "Example: Memcached", "Distributed, shared-nothing cache"
+10. =ModuloHashing= – "Mapping keys to servers", "Simple hashing", "Simple hashing, server added"
+11. =ConsistentHashing= – "Towards better hashing" … "Finding server"
+12. =MemcachedFailure= (optional) – belongs to "Example: Memcached", but watch
+    it after 11: it compares modulo and consistent hashing after a failure
+
+* ch_06 P2P and DHTs (=p2p.py=)
+
+1. =StrawmanRing= – "Strawman DHT"
+2. =ChordFingers= – "Cutting across the ring?", "Chord finger tables"
+3. =ChordJoinFail= – "Node joining and routing table construction"; its
+   failure part also fits "Node departure, failure" (in the Pastry section)
+4. =PlaxtonRouting= – "An alternative routing table" … "Forwarding flow chart"
+5. =RarestFirst= – "Bittorrent"
+6. =KademliaLookup= (+ MSC: =KademliaLookupMSC=) – "Mainline DHT", "Alternative DHT structure: Kademlia"
+
+* ch_09 Message queuing: leader election (=election.py=)
+
+1. =LeaderElection= – "Idea: Randomized self-election"
+2. =SplitVote= – "Dealing with conflicts"
+3. =NewTermWithoutCrash= – "Dealing with conflicts"
+
+* ch_13 Consensus: Raft (=raft.py=)
+
+1. =LogReplication= (+ MSC) – "Basic operation for log replication", "Committing on followers"
+2. =LogRepair= (+ MSC) – "Problem: Leader crash" and the following slides
+3. =RestrictedElection= (+ MSC) – "Restricted leader election"
+4. =NoCommitPreviousTerm= (+ MSC) – "Committing entries from previous terms",
+   "Majority acknowledges entries from previous terms"
+5. =CommitCurrentTerm= (+ MSC) – the solution slide right after 4; watch 4 and 5 together
+6. =Partition= (+ MSC) – "Network partition", "Healing network partition"
+   (section "Other mechanisms", after the safety part; the scene plan
+   numbers it 3, the slides put it last)
+
+* ch_80 Docker and Kubernetes (=layers.py=, =k8s.py=)
+
+1. =ImageLayers= – "Flexibly sharing, reusing files?", "Neat package: Docker", "Dockerfile example"
+2. =Reconciliation= (+ MSC: =ReconciliationMSC=) – "Kubernetes architecture:
+   the control plane" through "Reconciliation: Example"; best after
+   "Reconciliation: Example", as it covers the whole loop including a node failure
+3. =RequestsLimits= – "Resources: requests and limits"

@@ -1,10 +1,26 @@
-#+TITLE: Scene plan: P2P / DHT videos (ch_06) – draft
+#+TITLE: Scene plan: P2P / DHT videos (ch_06)
 
-Status: ideas only, nothing built yet. Order below = proposed priority.
+Status (2026-12-08): all six scenes built in =p2p.py= (plus =KademliaLookupMSC=),
+rendered at 1080p with subtitles.
 
-Code would go to =p2p.py=, shared building blocks in =../../templates/videos/=
-(=dsscene.py= for nodes, messages, MSC, captions; a new =ringscene.py= for the
-identifier ring). Captions English, as subtitles (=add_subtitles.sh=).
+Decisions taken while building:
+- Responsibility rule of the slides everywhere (node in charge from its GUID up
+  to the next node). Scene 2 therefore shows N8's fingers N8 N8 N8 N14 N21 N38
+  and the path N8 → N38 → N51 (2 hops); second lookup N32 → N56 → N8 for K10.
+- Lookup rule: forward to the known node (fingers + successor) farthest along
+  that does not pass the key.
+- The ring code lives in =p2p.py= (=RingScene=), not in a shared =ringscene.py=.
+- Scene 3: virtual node IDs only in a caption (consistent hashing is in ch_04).
+- Scene 4: own model with 2000 random 6-digit GUIDs plus the example's nodes;
+  path 65A1FC → D13DA3 → D4213F → D462BA → D467C4 (last hop via leaf set, leaf
+  set 2 per side). Not checked against the textbook figure; it does not claim to
+  be that figure.
+- Scene 5: MSC only in the variant =KademliaLookupMSC= (lookup part only).
+- Scene 6: two tables side by side (random vs rarest first) instead of two runs;
+  in the model random selection loses a piece in 164 of 200 seeds, rarest first
+  in none.
+
+Captions English, as subtitles (=add_subtitles.sh=).
 
 * Common layout (proposal)
 
