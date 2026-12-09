@@ -6,12 +6,13 @@
 #   <Szene>_with_subtitles.mp4  Untertitel als abschaltbare Spur (mov_text)
 #
 # Aufruf:
-#   ./add_subtitles.sh [-m MODUL] [-q QUALITAET] [-d VERZEICHNIS] [SZENE ...]
+#   ./add_subtitles.sh [-m MODUL] [-q QUALITAET] [-d VERZEICHNIS] [-l SPRACHE] [SZENE ...]
 #
 #   -m MODUL        Name der manim-Quelldatei ohne .py, relativ zum aktuellen
 #                   Verzeichnis (Pflicht, wenn -d fehlt)
 #   -q QUALITAET    Unterordner von media/videos/MODUL   (Standard: 1080p60)
 #   -d VERZEICHNIS  Videoverzeichnis direkt angeben (überschreibt -m und -q)
+#   -l SPRACHE      ISO-639-2-Code der Untertitelspur (Standard: eng)
 #   SZENE ...       Szenen, die bearbeitet werden sollen
 #                   (Standard: alle Szenen, zu denen es eine .srt-Datei gibt)
 #
@@ -26,14 +27,16 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 module=""
 quality="1080p60"
 video_dir=""
+lang="eng"
 
-usage() { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
-while getopts "m:q:d:h" opt; do
+while getopts "m:q:d:l:h" opt; do
     case "$opt" in
         m) module="$OPTARG" ;;
         q) quality="$OPTARG" ;;
         d) video_dir="$OPTARG" ;;
+        l) lang="$OPTARG" ;;
         h) usage 0 ;;
         *) usage 1 ;;
     esac
@@ -97,7 +100,7 @@ for scene in "${scenes[@]}"; do
         -i "$video" -i "$srt" \
         -map 0 -map 1 \
         -c copy -c:s mov_text \
-        -metadata:s:s:0 language=ger \
+        -metadata:s:s:0 language="$lang" \
         "${scene}_with_subtitles.mp4"
 done
 
