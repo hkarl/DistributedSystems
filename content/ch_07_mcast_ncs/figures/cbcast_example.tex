@@ -1,0 +1,37 @@
+\documentclass[tikz]{standalone}
+\input{../../templates/tikzFigureHeader}
+\usepackage{amssymb,amsmath,bm}
+\definecolor{hpired}{RGB}{177,6,58}
+\definecolor{hpiteal}{RGB}{0,127,111}
+
+\newcommand{\ok}{\textcolor{hpiteal}{\checkmark}}
+\newcommand{\no}{\textcolor{hpired}{$\bm\times$}}
+\newcommand{\two}[2]{\shortstack{#1\\#2}}
+
+\begin{document}
+ \begin{msc}[instance distance=3.2cm, action width=2.7cm, action height=0.75cm, level height=0.45cm, first level height=0.4cm, last level height=0.3cm]{An example CBCAST execution}
+     \declinst{a}{}{A}
+     \declinst{b}{}{B}
+     \declinst{c}{}{C}
+     \action{\two{send m1}{VT$_A$=[1,0,0]}}{a}
+     \nextlevel[2]
+     \mess{m1 [1,0,0]}{a}{b}[2]
+     \mess{m1 [1,0,0]}[b]{a}[0.75]{c}[16]
+     \nextlevel[2]
+     \action{\two{\ok{} deliver m1}{VT$_B$=[1,0,0]}}{b}
+     \nextlevel[2]
+     \action{\two{send m2}{VT$_B$=[1,1,0]}}{b}
+     \nextlevel[2]
+     \mess{m2 [1,1,0]}{b}{a}[2]
+     \mess{m2 [1,1,0]}{b}{c}[1]
+     \nextlevel[1]
+     \action{\two{\no{} hold back m2}{VT$_C$=[0,0,0]}}{c}
+     \nextlevel[1]
+     \action{\two{\ok{} deliver m2}{VT$_A$=[1,1,0]}}{a}
+     \nextlevel[8]
+     \action{\two{\ok{} deliver m1}{VT$_C$=[1,0,0]}}{c}
+     \nextlevel[2]
+     \action{\two{\ok{} deliver m2}{VT$_C$=[1,1,0]}}{c}
+     \nextlevel[2]
+ \end{msc}
+\end{document}

@@ -286,15 +286,16 @@ Remember: No group changes so far!
 - When message is received out of order, hold back, do not deliver to
   application 
 
-** Atomic 
+** Total 
    :PROPERTIES:
    :CUSTOM_ID: sec:mcast:atomic_order
    :END:
 
-*** Atomic order
- - If r1 and r2 are requests, then either 
-   - r1 is processed before r2 at all shared destinations 
+*** Total order
+ - If r1 and r2 are messages, then either 
+   - r1 is delivered before r2 at all shared destinations 
    - or vice versa
+ - Also called *atomic* order (atomic multicast, atomic broadcast)
  - Example: Deposit to a replicated bank account from one site, add interest from another site
  - Quite expensive in larger systems
  - Not necessarily FIFO
@@ -305,22 +306,17 @@ Remember: No group changes so far!
      :PROPERTIES:
      :BEAMER_env: alertblock
      :END:
-Two senders deposit and add interest to a replicated bank account. Which ordering prevents inconsistency?
+[[pingo://pingo.coactum.de/711130/PENDING][Two senders deposit and add interest to a replicated bank account. Which ordering prevents inconsistency?]]
 
-*** Atomic order 
+*** Total order 
 
-#+CAPTION: Atomic message ordering
+#+CAPTION: Total message ordering
 #+ATTR_LaTeX: :height 0.6\textheight :options page=4
 #+NAME: fig:mc:atomic
 [[./figures/mcast_ordering.pdf]]
 
 
 
-
-
-*** Total order 
-
- - Total order = Atomic + FIFO
 
 
 *** Total order multicast \textendash{} formally 
@@ -346,22 +342,34 @@ If processes p and q both TO-deliver messages m and m’, then p TO-delivers m b
 
 
 \cite{Defago:2004:McastSurvey}
+
+*** FIFO total order 
+
+- Total order says nothing about messages from the same sender
+  - A sends m1, then m2: delivering m2 before m1 at all processes is a
+    valid total order
+- FIFO total order = total order + FIFO
+  - Also called FIFO atomic multicast \cite{Hadzilacos:1993:MCastSemantics}
+
+**** FIFO ORDER 
+
+If a process TO-transmits m before m’, then no process TO-delivers m’
+unless it has already TO-delivered m.
+
 \pause
-
-
 
 **** PINGO!                                                       :B_alertblock:
      :PROPERTIES:
      :BEAMER_env: alertblock
      :END:
-[[pingo://pingo.coactum.de/711130/6a3d1396b7fc6d00079cd960][What is the key difference between atomic order and total order multicast?]]
+[[pingo://pingo.coactum.de/711130/6a3d1396b7fc6d00079cd960][What does FIFO total order add to total order?]]
 
 *** Usage: State machine replication \cite{Schneider:1990:StateMachines} 
 
 - Think of
   - Process group members as state machines
   - Messages as events
-- With atomic order, *all state machines see same sequence of events*
+- With total order, *all state machines see same sequence of events*
   - Deterministic state machines will then go through the same state
     changes
 - We will revisit this approach in the replication chapter 
@@ -429,11 +437,23 @@ def Receive(q, m, j):
     Put (q, m, j) in queue
 
 def Receive("order", q, j):
-    Deliver message (q, m, j) from local queue 
+    Wait until (q, m, j) is in local queue
+    Deliver (q, m, j), remove it from queue 
 #+END_SRC
 
 
+*** Central sequencer: Role? 
+
+**** PINGO!                                                       :B_alertblock:
+     :PROPERTIES:
+     :BEAMER_env: alertblock
+     :END:
+[[pingo://pingo.coactum.de/711130/6a3d1396b7fc6d00079cd965][In the central sequencer approach to total-order multicast, what is the sequencer's role?]]
+
 *** Total order with token passing 
+    :PROPERTIES:
+    :CUSTOM_ID: s:mcast:total_order_token
+    :END:
 \small 
 
 #+BEGIN_SRC python
@@ -445,12 +465,14 @@ def Originate(m):
     Sendqueue += m
 def Token_received(token): 
     For m in Sendqueue: 
-        Transmit(m, token.seqnr++)
+        Transmit(m, token.seqnr)
+        token.seqnr++
+    Sendqueue = []
     Send(token, neighboring node)  // reliable unicast 
 def Receive(m, seqnr):
     Insert (m, seqnr) in DeliverQueue, sorted by seqnr 
     While DeliverQueue.head.seqnr == NextDeliver:
-        Deliver(m)
+        Deliver(DeliverQueue.pop_head().m)
         NextDeliver++
 #+END_SRC
 
@@ -464,7 +486,7 @@ def Receive(m, seqnr):
 
 *** Preserve causality? 
 
-- Atomic and total order have high overhead
+- Total order has high overhead
 - Relax or different requirement? 
 
 #+BEAMER: \pause
@@ -472,15 +494,6 @@ def Receive(m, seqnr):
   - Suppose delivery of message r1 causes message r2 to be originated
   - At a third node, it would be confusing to see message r2 before r1
     - Causality apparently reversed 
-\pause
-
-
-**** PINGO!                                                       :B_alertblock:
-     :PROPERTIES:
-     :BEAMER_env: alertblock
-     :END:
-[[pingo://pingo.coactum.de/711130/6a3d1396b7fc6d00079cd96a][Why are physical timestamps NOT suitable for implementing causal multicast?]]
-
 *** Preserve causality \textendash{} example 
 
 
@@ -978,6 +991,14 @@ future (*epochs*)
 
 Timestamps are no option when thinking about causality 
 
+\pause
+
+**** PINGO!                                                       :B_alertblock:
+     :PROPERTIES:
+     :BEAMER_env: alertblock
+     :END:
+[[pingo://pingo.coactum.de/711130/6a3d1396b7fc6d00079cd96a][Why are physical timestamps NOT suitable for implementing causal multicast?]]
+
 
 
 
@@ -1022,17 +1043,19 @@ Timestamps are no option when thinking about causality
   - For any message $m$, $\mathrm{send}(m) \rightarrow_1
     \mathrm{receive}(m)$ 
 
-*** One-step partial order 
+*** One-step relation 
 
-**** Partial order $\rightarrow_1$                             :B_definition:
+**** Relation $\rightarrow_1$                                  :B_definition:
      :PROPERTIES:
      :BEAMER_env: definition
      :END:
 
-- Formally, $\rightarrow_1$ is a *partial order* on the set of all
+- Formally, $\rightarrow_1$ is a *relation* on the set of all
   events
   - A subset of $E \times E$ ($E$: set of all events) 
 - Only the event pairs from previous slide are in $\rightarrow_1$ 
+- Not yet a partial order: not transitive
+  - $x \rightarrow_1 y$ and $y \rightarrow_1 z$, but not $x \rightarrow_1 z$
 
 
 *** Happened-before 
@@ -1063,17 +1086,6 @@ closure* is the relation $R \subset E\times E$ such that
 
 $$\forall e_1, e_2: (e_1, e_2) \in R \leftrightarrow (e_1, e_2) \in
 R_1 \vee \exists e: (e_1, e) \in R_1 \wedge (e, e_2) \in R$$ 
-\pause
-
-
-
-
-**** PINGO!                                                       :B_alertblock:
-     :PROPERTIES:
-     :BEAMER_env: alertblock
-     :END:
-[[pingo://pingo.coactum.de/711130/6a3d1396b7fc6d00079cd96f][A Lamport timestamp L(e) < L(e') implies which of the following?]]
-
 *** Happened-before equals causality? 
 
 
@@ -1270,6 +1282,9 @@ ordered set T
 
 
 *** LamportTime algorithm 
+    :PROPERTIES:
+    :CUSTOM_ID: s:mcast:lamport_algorithm
+    :END:
 
 
 LamportTime transformation of a given distributed  algorithm A to L(A) 
@@ -1328,6 +1343,14 @@ LamportTime transformation of a given distributed  algorithm A to L(A)
   - Proof: Induction on $\rightarrow$
 - But: $L(e) < L(e’)$ does *not* imply  $e \rightarrow e’$!
   - Counterexamples see previous figure 
+
+\pause
+
+**** PINGO!                                                       :B_alertblock:
+     :PROPERTIES:
+     :BEAMER_env: alertblock
+     :END:
+[[pingo://pingo.coactum.de/711130/6a3d1396b7fc6d00079cd96f][A Lamport timestamp L(e) < L(e') implies which of the following?]]
 
 *** LamportTime for Causal multicast? 
 
@@ -1423,6 +1446,12 @@ Two events are *independent* or  *concurrent* if
       :END:
 
 Vector clocks represent the entire /cone/ of previous events
+- Example of Slide\nbsp{}\ref{s:mcast:lamport_algorithm}ff., now with
+  vector clocks
+- Shaded: the past of $e$ and of $e'$
+- $\mathrm{VC}(e)[j]$ = number of events of process $j$ in the past of $e$
+  (incl. $e$ itself)
+- $e$ and $e'$ are concurrent: neither lies in the past of the other
 
 
 *****                                                                 :BMCOL:
@@ -1432,7 +1461,7 @@ Vector clocks represent the entire /cone/ of previous events
 
 
 #+CAPTION: Cone of events
-#+ATTR_LaTeX: :width 0.85\linewidth
+#+ATTR_LaTeX: :height 0.62\textheight
 #+NAME: fig:vectorcone
 [[./figures/vectorcone.pdf]]
 
@@ -1476,24 +1505,46 @@ Update VT
  - When pi multicasts a message
    - increment VTi[i] by one
    - add resulting VTi to message as vector timestamp vt
- - Upon message *reception* at pj, merge local timestamp of pj with
-   timestamp received in the message 
-   - Merging timestamps: Maximum per element
- - Message is *delivered* at pj if (let vt be the message’s timestamp)
+ - Upon message *reception* at pj: hold the message back until it can be
+   delivered, i.e., until both hold (vt: the message’s timestamp)
    - Message must be next in sequence expected from pi:  vt[i] =
      VTj[i]+1 
    - All causally prior messages that have been delivered at pi  must
      have been delivered at pj :   VTj [k] $\geq$ vt[k] (for k $\neq$
      i) 
+ - Upon message *delivery* at pj: merge vt into VTj (maximum per element)
+   - Not upon reception: a held-back message must not change VTj
 
 *** CBCAST Example
 
+****                                                              :B_columns:
+     :PROPERTIES:
+     :BEAMER_env: columns
+     :END:
 
+*****                                                                 :BMCOL:
+      :PROPERTIES:
+      :BEAMER_col: 0.55
+      :END:
 
 #+CAPTION: An example CBCAST execution
-#+ATTR_LaTeX: :width 0.75\linewidth
+#+ATTR_LaTeX: :height 0.6\textheight
 #+NAME: fig:cbcast_example
 [[./figures/cbcast_example.pdf]]
+
+*****                                                                 :BMCOL:
+      :PROPERTIES:
+      :BEAMER_col: 0.45
+      :END:
+
+\small
+- Initially, all VT are $[0,0,0]$
+- C receives m2 $[1,1,0]$ first
+  - $vt[B] = 1 = \mathrm{VT}_C[B] + 1$: holds
+  - $vt[A] = 1 > \mathrm{VT}_C[A] = 0$: fails
+  - Hold back m2
+- m1 $[1,0,0]$ arrives: deliver
+- Re-check m2: $vt[A] = 1 \leq \mathrm{VT}_C[A] = 1$: deliver
 
 
 
@@ -1510,7 +1561,7 @@ Update VT
   - Innovated virtual synchrony as model
   - Provided many different multicast ordering semantics 
 - Experiences: \cite{Birman:1994:ISIS}
-  - Atomic multicast several times slower than causal multicasts;
+  - Atomic (= total order) multicast several times slower than causal multicasts;
     blocking sender
   - Ease of programming, dependability matter
   - Many small groups; possibly in hierarchies
@@ -1552,15 +1603,6 @@ Update VT
 - Message semantics: specified independently of the API call, in XML
   files
   - Stacking semantics on top of each other 
-\pause
-
-
-**** PINGO!                                                       :B_alertblock:
-     :PROPERTIES:
-     :BEAMER_env: alertblock
-     :END:
-[[pingo://pingo.coactum.de/711130/6a3d1396b7fc6d00079cd965][In the central sequencer approach to total-order multicast, what is the sequencer's role?]]
-
 *** JGroups example configuration 
 
 ****                                                              :B_columns:
@@ -1649,6 +1691,6 @@ Update VT
 
 - Reliability usually always required 
 - Multicast ordering semantics characterised by two aspects:
-  - Atomicity yes/no
+  - Atomicity (total order) yes/no
   - Nothing/FIFO/causality
 - All six combinations plausible and useful 

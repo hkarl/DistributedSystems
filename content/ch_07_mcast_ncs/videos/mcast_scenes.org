@@ -1,0 +1,240 @@
+#+TITLE: Scene plan: multicast ordering and logical time videos (ch_07) – draft
+
+Status (2026-12-09): ideas only, nothing built yet. Order below = order in the
+chapter; priority see the end.
+
+Code would go to =mcast.py= (scenes 1–3, 7) and =clocks.py= (scenes 4–6),
+shared building blocks from =../../templates/videos/dsscene.py= (MSC,
+messages, captions). Captions English, as subtitles (=add_subtitles.sh=).
+
+* Common layout (proposal)
+
+- Unlike the earlier chapters, the space-time diagram *is* the picture here.
+  Process lines run horizontally (A, B, C top to bottom), time runs to the
+  right, as in the MSC of =dsscene.py=. (The slides' figures run top-down; the
+  horizontal form leaves room on the right for state.)
+- Events are dots on the lines, labelled with their clock value where the scene
+  is about clocks. Messages are arrows from send dot to receive dot.
+- Each process has a small state panel at the right end of its line: holdback
+  queue, delivered list, clock or vector clock. The entry that changes is
+  highlighted.
+- *Reception* and *delivery* are drawn differently everywhere: reception = the
+  arrow ends on the line (hollow dot); delivery = the message moves into the
+  "delivered" list (filled dot). This is the distinction of the slide "Idea:
+  Multicast protocol", and the whole chapter rests on it.
+- All runs come from a small model (network delays, clocks, CBCAST rule); the
+  scene only states who sends what when. Clock values, delivery orders and
+  hold-back decisions are computed and asserted, as in the Raft model.
+
+* Scene 1: =FifoHoldback= (slides "Idea: Multicast protocol", "Fancy techniques", "Holdback", "Implementing FIFO")
+
+Statement: the multicast layer may receive out of order or with gaps; it holds
+messages back and delivers them in sender order. Reception ≠ delivery.
+
+- A multicasts m1, m2, m3 (sequence numbers 1, 2, 3) to B and C. Each of B, C
+  drawn as two stacked lanes: "MCast" (reception, holdback queue, next
+  expected seq. number) and "App" (delivered messages), as in the figure
+  "FIFO multicast, holdback".
+- B: everything arrives in order, each message goes straight up to the app.
+- C: m1 arrives and is delivered; m2 is lost; m3 arrives → gap, m3 goes into
+  the holdback queue ("expected 2, got 3").
+- C sends a negative acknowledgement "missing 2" (slide "Fancy techniques").
+  Retransmission from B instead of A ("ask neighbours"): B has m2 already.
+- m2 arrives → C delivers m2, then m3 from the queue in one step.
+- Closing caption: FIFO says nothing about messages of *different* senders
+  (lead-in to scene 2).
+- Optional ending (or own short clip, see below): 20 receivers, one message,
+  20 ACKs converge on A (implosion); then the same with an ACK tree.
+
+* Scene 2: =TotalOrderSequencer= (slides "Total order", "Usage: State machine replication", "Implementing TO with central sequencer")
+
+Statement: without agreed order, replicas of the same state diverge; a
+sequencer gives every message a global position, and every replica delivers in
+that order.
+
+- Three replicas A, B, C of a bank account, balance 100 (slide example: deposit
+  from one site, interest from another).
+- A originates "deposit +50", C originates "interest +10 %" at about the same
+  time. Network delays differ: B gets the deposit first → 150 → 165; C gets
+  the interest first → 110 → 160. A's and C's own copies likewise. Balances in
+  red: 165 / 165 / 160 (exact values from the model).
+- Rewind. Add sequencer S (a fourth line, or one of the replicas – slide says
+  "fixed or rotating"). Messages still go to everybody, but go into a waiting
+  queue; S sends "order (A,1) → #1", "order (C,1) → #2" by reliable in-order
+  unicast. Replicas deliver in sequence-number order: 165 everywhere.
+- Show one replica that gets the order message *before* the data message: it
+  has to wait for the data (the slide's pseudocode skips this case).
+- Closing captions: state machine replication = same start + same events in
+  same order + determinism → same state (link to Raft in ch_13). S is a single
+  point of failure and a bottleneck.
+- Optional second part: token passing (slide "Total order with token
+  passing"): the token carries the next sequence number around the ring; only
+  the token holder sends. Could be its own short clip =TotalOrderToken=.
+
+* Scene 3: =CausalNotTime= (slides "Preserve causality – example", "Timestamps?", "Time unequal causality", "Imperfect timestamps hide causality")
+
+Statement: a reply must not be delivered before its question; physical
+timestamps cannot ensure this – they order too much and, with skewed clocks,
+wrongly.
+
+- Chat group A, B, C (slide: news system, WhatsApp). A: "Lunch at 12?". B
+  delivers it and replies "OK!". The question to C is slow: C's screen shows
+  "OK!" before "Lunch at 12?". FIFO does not help (different senders), total
+  order would help but is expensive.
+- Attempt 1: sort by send timestamp. Show a second, unrelated message from C,
+  sent after A's question but not caused by it: timestamp order would force it
+  after the question at B – an order that is not needed (slide "Time unequal
+  causality").
+- Attempt 2: clocks are not synchronised. A's clock reads 17 when it asks; B's
+  clock lags and stamps the reply 15 (numbers as on the slide "Imperfect
+  timestamps", here applied to question and reply). C sorts by timestamp and
+  shows the reply first again.
+- Closing caption: we need an order that follows messages, not clocks →
+  happened-before.
+
+* Scene 4: =LamportClocks= (slides "Happened-before, example", "Assignment of logical time", "Rubberband", "LamportTime algorithm", "Lamport algorithm – example", "LamportTime properties")
+
+Statement: Lamport clocks give every event a number that respects
+happened-before (e → e' implies L(e) < L(e')), but not the converse. Any
+logical time is a real-time order that could have happened (rubberband).
+
+- Execution of the slide example (=logicalTime.pdf=, page 6), same numbers:
+  - A: send m1 → B (1, A)
+  - B: receive m1 (2, B), send m3 → C (3, B), receive m2: max(3, 1) + 1 = 4
+    (4, B), send m4 → A (5, B)
+  - C: send m2 → B (1, C), receive m3: max(1, 3) + 1 = 4 (4, C), send m5 → A
+    (5, C)
+  - A: receive m5: max(1, 5) + 1 = 6 (6, A), receive m4: max(6, 5) + 1 = 7
+    (7, A)
+  (Checked by script; the model asserts them.)
+- Step through the events; each process's clock counter ticks; the message
+  carries its number; at a receive, the max(...) + 1 is written out next to
+  the event.
+- Happened-before as a highlighted path: A's first event → B's receive → B's
+  send m3 → C's receive.
+- The converse fails: C's send m2 (1, C) and B's receive m1 (2, B) are
+  concurrent, but 1 < 2. Ties broken by process index: (4, B) < (4, C), also
+  concurrent.
+- Rubberband: slide the events along their lines so that their x-position
+  equals the Lamport time; arrows follow. Every arrow still points to the
+  right, every process sees its events in the same order: for each process,
+  this execution is indistinguishable from the original.
+
+* Scene 5: =VectorClocks= (slides "Vector clocks", "Comparing vector clocks", "Vector clocks and independence", "Graphical interpretation")
+
+Statement: a vector clock counts, per process, the events in the past of an
+event; comparing two vectors decides happened-before *and* concurrency.
+
+- Same execution as scene 4, vectors [A, B, C]:
+  - A: send m1 [1,0,0]; receive m5 [2,2,3]; receive m4 [3,4,3]
+  - B: receive m1 [1,1,0]; send m3 [1,2,0]; receive m2 [1,3,1]; send m4 [1,4,1]
+  - C: send m2 [0,0,1]; receive m3 [1,2,2]; send m5 [1,2,3]
+  (Checked by script; the model asserts them.)
+- At each receive: componentwise max of the two vectors, then own entry + 1,
+  written out.
+- The cone (slide "Graphical interpretation"): pick C's send m5 [1,2,3];
+  shade its past (the event itself and all events it can be reached from);
+  count the shaded events per line: 1, 2, 3 – the vector.
+- Compare: (4, B) [1,3,1] vs (4, C) [1,2,2] – neither ≤ the other →
+  concurrent. The pair from scene 4 that fooled Lamport: [0,0,1] vs [1,1,0] →
+  concurrent, no false order.
+
+* Scene 6: =CbcastDelivery= (slides "CBCAST protocol", "CBCAST example")
+
+Statement: CBCAST holds a message back until its sender's previous messages
+and everything its sender had delivered before sending it have been delivered
+here.
+
+- Start as the figure =cbcast_example.pdf=: A multicasts m1 with vt [1,0,0];
+  B delivers it and multicasts m2 with vt [1,1,0]; at C, m2 arrives first.
+- Right panel per receiving process: VT, and for each arrived message the two
+  conditions written out:
+  - next from its sender: vt[i] = VT[i] + 1
+  - nothing missing from others: vt[k] ≤ VT[k] for k ≠ i
+  At C: m2: B ok (1 = 0 + 1), A not ok (1 > 0) → hold back. m1 arrives: ok →
+  deliver, VT_C = [1,0,0]; re-check the queue: m2 now ok → deliver,
+  VT_C = [1,1,0].
+- VT is updated on *delivery*, not on reception (see notes below: the slide
+  says reception; with that, m1 would never be delivered at C).
+- Extension: C multicasts m3 [0,0,1] before anything has reached it.
+  m3 is concurrent with m1 and m2. A delivers m3 after m1; B delivers it
+  before m2 or after, as the network decides. Delivery orders differ between
+  processes – allowed: causal order is not total order.
+- Optional MSC-only variant =CbcastDeliveryMSC= if the panel gets crowded.
+
+* Scene 7: =ViewSynchrony= (slides "Messages vs views?", "Messages and views, plausible/disallowed sequences", "View-synchronous group communication")
+
+Statement: a message sent in view V is delivered by all surviving members in
+V, or by none; never after the view without the sender.
+
+- A, B, C in view {A, B, C}. A multicasts m and crashes. Four short replays,
+  one per slide figure (pages 7–10 of =mcast_ordering.pdf=), each ending in
+  view {B, C}:
+  1. m reaches nobody – fine, as if A had crashed before sending.
+  2. B and C deliver m, then install {B, C} – fine.
+  3. B and C deliver m after {B, C} – "message from the dead", not allowed.
+  4. B delivers before, C after the view change – inconsistent, not allowed.
+  Green/red verdict per replay; a strip at the bottom shows the four as
+  thumbnails.
+- Then how case 4 is avoided (beyond the slides, from Birman's flush
+  protocol): before installing {B, C}, B and C send each other the messages
+  of the old view they have not yet seen as stable; B forwards m to C; both
+  deliver m in {A, B, C}, then install {B, C}.
+- Decide whether the flush part belongs in the video or only in a caption,
+  since the slides do not cover it.
+
+* Smaller candidates
+
+- =AckImplosion=: one sender, 20 receivers; 20 ACKs arrive at once, the
+  sender's queue overflows; then ACKs collected along a tree (slide "Fancy
+  techniques"). ≈ 30 s.
+- =OrderingZoo=: three messages, two senders; for each semantics (reliable,
+  FIFO, causal, total, FIFO total) show which delivery orders at B and C are
+  allowed (green) and which not (red). Could open the chapter or serve as a
+  recap at its end; fits the summary slide (Hadzilacos & Toueg).
+- =TotalOrderToken=: see scene 2.
+
+* Priority (proposal)
+
+1. Scene 6 (CBCAST) – the chapter's goal, and the delivery condition is hard to
+   follow from the static figure.
+2. Scene 5 (vector clocks) and scene 4 (Lamport clocks, rubberband) – share the
+   execution, build together.
+3. Scene 2 (sequencer) – concrete diverging-replicas example.
+4. Scene 7 (view synchrony).
+5. Scene 1 (FIFO holdback), scene 3 (causality vs. timestamps).
+
+* Things noticed in the slides while planning
+
+Fixed in =ch_07_mcast_ncs.org= (2026-12-09):
+- "CBCAST protocol": VT_j is now merged on *delivery*, not on reception
+  (merged on reception, m1 at C in the example would never be delivered).
+- "One-step partial order" → "One-step relation": →₁ is not transitive, so not
+  a partial order; its transitive closure → is.
+- PINGO questions moved: physical timestamps → "Timestamps no good"; Lamport
+  L(e) < L(e') → "LamportTime properties"; central sequencer → own frame
+  "Central sequencer: Role?" after the sequencer pseudocode (the pseudocode
+  frame has no room).
+- PINGO on "Atomic order" (deposit/interest) is now a link with =PENDING=: the
+  question does not exist in PINGO or in =quizzes_ch07.csv= yet.
+- Sequencer pseudocode: participant waits until the data message is in its
+  queue before delivering on an "order" message.
+- Token-passing pseudocode: =Sendqueue= emptied after sending; delivery loop
+  delivers the queue head.
+
+- "Total order = Atomic + FIFO" contradicted the formal definition (Défago
+  et al.), which has no FIFO property. Now: "atomic" renamed to "total order"
+  throughout (atomic named as synonym); new slide "FIFO total order" (total +
+  FIFO, with a FIFO ORDER property) after the formal definition; PINGO …cd960
+  re-asked as "What does FIFO total order add to total order?" (CSV updated;
+  the question still has to be edited in PINGO itself). ch_09 and ch_11 wording
+  adjusted.
+
+Open:
+- Vector clock definition: "VC(e)[j] … number of events that preceded e on
+  processor j" – for j = the own process, e itself is counted.
+- =quizzes_ch07.csv= has a question on views that no slide links to.
+
+Not a problem (earlier note withdrawn): the Lamport figure
+(=logicalTime.pdf=, page 6) matches the algorithm; (3, B) is B's send, (4, B)
+the receive of C's message.

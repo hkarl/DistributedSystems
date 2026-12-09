@@ -1110,7 +1110,8 @@ Topic:my-replicated-topic   PartitionCount:1    ReplicationFactor:3 Configs:
     followers 
   - or proceed after only leader has acknowledged 
 - Leader chooses order between messages from multiple producers
-  - *Serialisation point*; simplifies atomic order!
+  - *Serialisation point*; simplifies total order!
+  - The leader acts as a central sequencer (Section \slideref{sec:mcast:atomic_order}[s:mcast:total_oder_sequencer])
 
 *** Failing leader 
 

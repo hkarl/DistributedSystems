@@ -790,6 +790,7 @@ A commit protocol is called *blocking* when
    - Centralized algorithm
    - Distributed algorithm 
    - Token-Ring-based algorithm 
+     - Same idea as total order with token passing (Section \slideref{sec:mcast:atomic_order}[s:mcast:total_order_token])
 
 *** A centralized algorithm for mutual exclusion 
  - Run a leader election algorithm, determine a coordinator for a
@@ -801,6 +802,7 @@ A commit protocol is called *blocking* when
    - If coordinator owns token, send it
    - Else, put request into a queue 
  - After leaving the critical region, send back token to coordinator 
+ - Same structure as the central sequencer for total order (Section \slideref{sec:mcast:atomic_order}[s:mcast:total_oder_sequencer])
 
 *** Example: Mutual-Exclusion-Server                               :noexport:
 
@@ -874,6 +876,7 @@ A commit protocol is called *blocking* when
  - All processes have a logical clock (local sequence number) and
    process id
    - Process id to break ties when comparing clocks 
+   - I.e., a Lamport clock (Section \slideref{sec:mcast:logical_time}[s:mcast:lamport_algorithm])
  - When trying to enter into the critical region
    - Send a request to all other nodes
    - All other nodes have to agree to such a request before a node may

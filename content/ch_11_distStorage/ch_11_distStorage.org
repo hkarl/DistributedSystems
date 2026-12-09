@@ -984,7 +984,7 @@ Role of primary is transferred from S2 to S4
  - Depending on required consistency model, writes have to be
    synchronized between different replicas 
    - If synchronization were done centralised, we gained nothing 
-     - E.g., sequencer in atomic multicast protocols (Slide
+     - E.g., sequencer in total order multicast protocols (Slide
        \slideref{sec:mcast:atomic_order}[s:mcast:total_oder_sequencer]) 
  - Hence: Distributed ordering of requests needed
    - E.g., use the CBCAST   protocol to      implement causal

@@ -1,0 +1,70 @@
+\documentclass[tikz]{standalone}
+\input{../../templates/tikzFigureHeader}
+\usetikzlibrary{backgrounds}
+\definecolor{hpiorange}{RGB}{221,97,8}
+\definecolor{hpiteal}{RGB}{0,127,111}
+
+\makeatletter
+% \ev{name}{instance}: remember the bottom of the action box just drawn
+% on that instance (actions start at the current level)
+\newcommand{\ev}[2]{%
+  \coordinate (#1) at ($(msc@node#2 |- msc@level\the\c@msclevelcnt) + (0,-\actionheight)$);}
+\makeatother
+
+% past of an event: shade everything above the cut through the bottoms
+% of the last past events on A, B, C (#3, #4, #5)
+\newcommand{\cutpath}[3]{%
+  ($(msc@nodec |- #3) + (0.75,0)$) --
+  (mbc |- #3) -- (mbc |- #2) -- (mab |- #2) -- (mab |- #1) --
+  ($(msc@nodea |- #1) + (-0.75,0)$)}
+\newcommand{\past}[5]{% color, name of event, A-, B-, C-bottom
+  \coordinate (mab) at ($(msc@nodea)!0.5!(msc@nodeb)$);
+  \coordinate (mbc) at ($(msc@nodeb)!0.5!(msc@nodec)$);
+  \begin{pgfonlayer}{background}
+    \fill[#1, opacity=0.12]
+      ($(msc@nodea.south) + (-0.75,0)$) -- ($(msc@nodec.south) + (0.75,0)$) --
+      \cutpath{#3}{#4}{#5} -- cycle;
+    \draw[#1, line width=1.5pt, dashed] \cutpath{#3}{#4}{#5};
+  \end{pgfonlayer}
+  \draw[#1, line width=2pt] ($(#2) + (-0.75,0)$) rectangle ($(#2) + (0.75,\actionheight)$);}
+
+\begin{document}
+ \begin{msc}[instance distance=2.2cm, action width=1.5cm, action height=0.55cm, level height=0.45cm, first level height=0.4cm, last level height=0.3cm]{Past of events $e$ and $e'$, with vector clocks}
+     \declinst{a}{}{A}
+     \declinst{b}{}{B}
+     \declinst{c}{}{C}
+     \action{[1,0,0]}{a}\ev{a1}{a}
+     \nextlevel
+     \mess{[1,0,0]}{a}{b}[2]
+     \nextlevel[2]
+     \action{[1,1,0]}{b}\ev{b1}{b}
+     \action{[0,0,1]}{c}\ev{c1}{c}
+     \nextlevel[1]
+     \mess{[0,0,1]}{c}{b}[4]
+     \nextlevel[1]
+     \action{[1,2,0]}{b}\ev{b2}{b}
+     \nextlevel
+     \mess{[1,2,0]}{b}{c}[5]
+     \nextlevel[2]
+     \action{[1,3,1]}{b}\ev{b3}{b}
+     \nextlevel[3]
+     \action{[1,2,2]}{c}\ev{c2}{c}
+     \nextlevel[2]
+     \action{[1,4,1]}{b}\ev{b4}{b}
+     \nextlevel[1]
+     \mess{[1,4,1]}{b}{a}[8]
+     \nextlevel[2]
+     \action{[1,2,3]}{c}\ev{c3}{c}
+     \nextlevel[1]
+     \mess{[1,2,3]}{c}{a}[2]
+     \nextlevel[2]
+     \action{[2,2,3]}{a}\ev{a2}{a}
+     \nextlevel[3]
+     \action{[3,4,3]}{a}\ev{a3}{a}
+     \nextlevel[2]
+     \past{hpiorange}{c3}{a1}{b2}{c3}
+     \past{hpiteal}{b3}{a1}{b3}{c1}
+     \node[hpiorange, right, font=\Large\bfseries] at ($(c3) + (0.75,0.5*\actionheight)$) {$e$};
+     \node[hpiteal, font=\Large\bfseries] at ($(b3) + (-1.1,0.5*\actionheight)$) {$e'$};
+ \end{msc}
+\end{document}
