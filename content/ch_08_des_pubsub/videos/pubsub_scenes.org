@@ -1,0 +1,206 @@
+#+TITLE: Scene plan: publish/subscribe and event routing videos (ch_08) – draft
+
+Status (2026-12-11): six videos built at 480p in =pubsub.py=, with
+subtitles; =check_videos.py= clean: =PubSubDecoupling=,
+=PubSubDecouplingTime=, =ServerGroupRouting=, =RendezvousDuplicates=,
+=CbcbSubscribe=, =CbcbForward=. Waiting for the first review round. Scenes 2
+and 5 not built (not decided). All numbers come from the models in
+=pubsub.py= and are asserted there.
+
+Code would go to =pubsub.py=, shared building blocks from
+=../../templates/videos/dsscene.py= (node graph, messages in flight,
+=play_in_sim= for routine reactions, =auto_subscripts=). Captions English, as
+subtitles.
+
+Decisions (2026-12-11):
+- Scene 1: build two versions, =PubSubDecoupling= without and
+  =PubSubDecouplingTime= with the time-decoupling step; choose after review.
+- Scene 3: the metadata-to-server mapping (part 2) becomes its own clip,
+  =RendezvousDuplicates=; =ServerGroupRouting= keeps central server and
+  flooding.
+- Scene 4: split into =CbcbSubscribe= (routing) and =CbcbForward=
+  (forwarding). Several intervals on one link are shown as separate entries
+  (a list), not combined into one predicate.
+- Scenes 2 and 5: not decided yet.
+- Scene 1 after review (2026-12-11): keep =PubSubDecoupling= (without the
+  time-decoupling step); =PubSubDecouplingTime= is dropped (class stays in
+  =pubsub.py=, not rendered or uploaded).
+
+Decisions taken while building (2026-12-11):
+- CBCB routing tables are a panel right of the tree, one row per server,
+  per neighbour its predicates as separate chips (a first try with labels
+  on the tree's links overlapped). A chip lights up when it is checked
+  (=CbcbForward=: green selects, red does not).
+- Covered subscription (=CbcbSubscribe=): a cross on the link that stays
+  quiet, and the covering predicate lights up (a table chip, or the local
+  client's predicate for S6 → S3).
+- =ServerGroupRouting=: the four servers are fully meshed (flooding sends
+  directly to every other server); notifications go straight from the
+  matching server to the subscriber. Counts only server-to-server messages;
+  the comparison table builds up during the video (24/0 vs. 0/3, then 6 and
+  100 publications).
+- =RendezvousDuplicates=: the fixes (drop copies by ID; only the server of
+  the first common topic notifies) are text only, not animated. The model
+  checks that the second fix leaves exactly one copy for x.
+- Viewing order proposal: =ServerGroupRouting= (central server, flooding),
+  then =RendezvousDuplicates=, although the slides treat the mapping before
+  flooding: the central-server part comes first in =ServerGroupRouting=.
+
+* Common layout (proposal)
+
+- Server graph in the middle: matching servers as circles =S1= … =S7=,
+  clients as small squares hanging off their server (=c1=, =P=). Messages as
+  labelled boxes in flight, as in ch_06 and ch_07.
+- Colour code by message kind: subscription (blue), publication (orange),
+  notification (green). The same three colours in every scene.
+- Right panel: the state that matters for the scene (stored subscriptions,
+  per-neighbour predicates of the node that acts, a message counter).
+- No MSC variants: the structure (who is connected to whom) is the point
+  here, and an MSC would hide it. Exception: open choice in scene 1.
+
+* Scene 1: =PubSubDecoupling= (slides "Subscribe, publish, notify", "Key characteristics", "No memory")
+
+Statement: publisher and subscribers only talk to the matching server; they
+never learn about each other, and a subscription only catches what is
+published after it.
+
+- One matching server, one publisher P (stock ticker), three subscribers.
+- c1 subscribes =HPI=, c2 subscribes =SAP=. P publishes =HPI 112=: only c1 is
+  notified. P never sees c1's address (identity); the server could be
+  anywhere (space).
+- Time: c2 goes offline, P publishes =SAP 87=, c2 comes back and gets it
+  (its subscription already existed).
+- No memory: c3 subscribes =HPI= now; the earlier =HPI 112= is not delivered
+  to c3. Next =HPI 115= reaches c1 and c3.
+- Open choice: the time-decoupling step (c2 offline, notified later) needs
+  the server to hold the notification for an existing subscriber. This is
+  Eugster's meaning of time decoupling, but it may look like a contradiction
+  to "No memory". Show it (with a caption that separates the two), or leave
+  it out and show only the late subscriber? See "Things noticed".
+- Length ≈ 70 s.
+
+* Scene 2: =MatchingKinds= (slides "Matching in topic-based P/S", "Matching in subject-based P/S", "Matching in content-based P/S")
+
+Statement: the three kinds differ in what the subscription is compared
+with: a topic list, key/value metadata, or the payload itself.
+
+- One publication, three subscriptions, a match check that goes key by key.
+- Topic-based: publication topics {stocks, HPI}, subscription {HPI, news}:
+  intersection {HPI} not empty, match.
+- Subject-based: the slide's example. P = {(a, 5), (b, 17), (c, 7.5)},
+  S = {(a, 5), (c, [2, 10))}: a = 5 equal, c = 7.5 in [2, 10), b is not asked
+  for. Match. Then change c to 12: no match.
+- Content-based: same message, subscription = a regular expression on the
+  payload.
+- Probably the weakest candidate (closest to a definition). Length ≈ 60 s.
+
+* Scene 3: =ServerGroupRouting= (slides "Centralised server", "Group of centralized servers", "Flooding")
+
+Statement: with several matching servers, either subscriptions or
+publications must travel to the others; which one is cheaper depends on
+which is more frequent.
+
+- Part 1, central server: all subscriptions and publications go to one
+  server. Works, but it is the bottleneck and a single point of failure (it
+  turns red, everything stops).
+- Part 2, map metadata to a server: topic =HPI= is handled by S2, =SAP= by
+  S4. A publication with topics {HPI, SAP} goes to S2 and S4; a subscriber
+  of both topics gets it twice (the duplicate the slide asks about).
+- Part 3, flooding, N = 4 servers, 8 subscribers (2 per server):
+  - flood subscriptions: 8 × 3 = 24 server messages once; each publication
+    goes to one server only.
+  - flood publications: subscriptions stay at home; each publication costs
+    3 server messages. 6 publications: 18 (cheaper); 100 publications: 300
+    vs. 24.
+  - Two counters side by side, same workload.
+- Open choice: part 2 in this scene, or its own short clip
+  (=RendezvousDuplicates=)?
+- Length ≈ 100 s.
+
+* Scene 4: =CbcbRouting= (slides "Name-based event routing: CBCB", "CBCB setup" … "CBCB forwarding")
+
+Statement: each server keeps, per neighbour in the tree, a predicate for
+what lies behind that neighbour; a covered subscription stops early, and a
+publication only travels where some subscriber wants it.
+
+- Broadcast tree of 7 servers: S1–S2, S1–S3, S2–S4, S2–S5, S3–S6, S6–S7.
+  Predicates on one attribute, the price of HPI (the slides' subject-based
+  scheme with an interval), so that covering is visible as one interval
+  inside another.
+- Part 1, subscriptions (routing):
+  - c1 at S4: price < 100. Reaches all 6 other servers (6 messages).
+  - c2 at S5: price < 50. Goes S5 → S2 → S4 (2 messages); S2 does not send
+    it to S1: S2 already announced price < 100 there, which covers it.
+  - c3 at S6: price > 150. Reaches all servers (6 messages).
+  - c4 at S7: price > 200. Only S7 → S6 (1 message): S6 already announced
+    price > 150 to S3.
+  - Panel: S2's table at the end: towards S1 > 150, towards S4 < 100,
+    towards S5 < 50.
+- Part 2, publications (forwarding), compared with flooding (6 messages each):
+  - price 180 published at S5: S5 → S2 → S1 → S3 → S6, notify c3; not
+    forwarded to S7 (> 200 does not select 180). 4 messages.
+  - price 30 at S6: S6 → S3 → S1 → S2 → S4 and S5, notify c1 and c2.
+    5 messages.
+  - price 120 at S4: no predicate selects it, it does not leave S4.
+    0 messages.
+- Open choice: one video (≈ 130 s) or two (=CbcbSubscribe=,
+  =CbcbForward=, ≈ 70 s each)?
+- Open choice: the slides store "the most general covering predicate" per
+  neighbour; with < 50 and > 150 on the same link that is a disjunction of
+  two intervals. Show the table entry as a list of intervals (my proposal),
+  or as one combined predicate?
+
+* Scene 5: =RedisPatterns= (slides "Pattern-based pub/sub", "Example (2)", "Example (3): Output")
+
+Statement: with pattern subscriptions, one publication can reach the same
+client several times, once per matching pattern.
+
+- The slide's example as an animation: A {test.1, control},
+  B {test.2, control}, C {test.*, *., control}; Redis server in the middle.
+- Publications (glob matching from the model):
+  - =test.1=: A once, C once (test.*).
+  - =test.2=: B once, C once.
+  - =test.=: A and B nothing, C twice (test.* and *.).
+  - =control= KILL: A, B, C once each.
+- The output listing of the slide builds up line by line next to it.
+- Length ≈ 60 s.
+
+* Smaller candidates
+
+- =ZmqFiltering= (slide "0mq pub/sub - Evaluation"): where the topic filter
+  runs, shown as traffic on the publisher–subscriber link. Only after the
+  slide's claim is settled (see "Things noticed").
+- =GossipWalk= (slide "Gossiping"): a publication on a random walk among
+  servers until it meets a matching subscription; walk lengths over a few
+  runs. The slide says gossiping comes back later; maybe better there.
+
+* Priority (proposal)
+
+1. Scene 4 (=CbcbRouting=): the core mechanism of the chapter, now only in
+   text on the slides.
+2. Scene 3 (=ServerGroupRouting=): motivates scene 4 and has a clear number.
+3. Scene 1 (=PubSubDecoupling=).
+4. Scene 5 (=RedisPatterns=).
+5. Scene 2 (=MatchingKinds=), the smaller candidates.
+
+* Things noticed in the slides while planning
+
+- "0mq pub/sub - Evaluation" says filtering happens at the subscriber. That
+  was true for ZeroMQ 2.x. Since ZeroMQ 3.x the publisher filters for
+  connected transports (=tcp://=, =ipc://=); only =epgm://= filters at the
+  subscriber (zguide, chapter 1). The PINGO question on that slide asks
+  exactly this.
+- "Key characteristics" vs. "No memory": decoupling in time (subscriber need
+  not be online when the event is published) requires that the system holds
+  notifications for existing subscriptions, while "No memory" says nothing
+  is kept. Both are right (nothing is kept for subscriptions that do not
+  exist yet), but the slides do not say so.
+- "Matching in subject-based P/S", example: =S = { (a, 5), (c, [2,10)}= is
+  missing the closing parenthesis of the pair: =(c, [2,10))=.
+- The PINGO on "Group of centralized servers" asks about flooding, which is
+  only introduced on the next slide, "Flooding".
+- Redis example (1): =psubscribe= is undone by =punsubscribe=, not
+  =unsubscribe=; the code works only because the loop ends anyway. The
+  message "someone subscribed on channel" is the client's own subscription
+  confirmation.
+- "CBCB  predicates" has two spaces in the frame title.
