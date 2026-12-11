@@ -1,7 +1,10 @@
-#+TITLE: Scene plan: consistency models and replication protocols videos (ch_11) – draft
+#+TITLE: Scene plan: consistency models and replication protocols videos (ch_11)
 
-Status (2026-12-11): all eight videos built at 480p15 with subtitles, for
-review; check_videos: 0 errors, 0 warnings. Not yet at 1080p, not in Moodle.
+Status (2026-12-11): final. All eight videos approved at 480p, rendered at
+1080p60 with subtitles (check_videos: 0 errors, 0 warnings, lengths match
+480p) and uploaded to Moodle: Videos section, subsection "Kapitel 11,
+Consistency and replication" (section 34, cmids 43978–43985, in viewing
+order, h6 headings = on-screen titles, sizes verified).
 Numbers come from a small model (consistency checker by brute-force search
 over orders, message timings, quorum intersections, G-counter, session
 vectors) at the top of each module; the scenes assert them.
