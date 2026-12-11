@@ -1,6 +1,10 @@
 #+TITLE: Scene plan: distributed transactions, mutual exclusion, snapshots videos (ch_12)
 
-Status (2026-12-11): all nine built at 480p, in review.
+Status (2026-12-11): final. All nine approved at 480p, rendered at 1080p
+(lengths match 480p) and uploaded to Moodle: Videos section, subsection
+"Kapitel 12, Transactions, mutual exclusion, snapshots" (section 35, cmids
+43987–43995, in viewing order, headings = on-screen titles); sizes served
+by Moodle equal the local files.
 
 Decisions (2026-12-11): build all nine, each its own video.
 - Scenes 2 and 3: one video each (no merge).
