@@ -68,11 +68,17 @@ Cross-chapter dependencies:
 4. =CbcbSubscribe= – "Name-based event routing: CBCB", "CBCB setup" … "CBCB routing table"
 5. =CbcbForward= – "CBCB forwarding"
 
-* ch_09 Message queuing: leader election (=election.py=)
+* ch_09 Message queuing and leader election (=mq.py=, =election_graph.py=, =election.py=)
 
-1. =LeaderElection= – "Idea: Randomized self-election"
-2. =SplitVote= – "Dealing with conflicts"
-3. =NewTermWithoutCrash= – "Dealing with conflicts"
+1. =RabbitTopicExchange= – "RabbitMQ messaging model", "RabbitMQ messaging model – Example"
+2. =ConsumerGroups= – "Consumer groups", "Consumer groups:  Spectrum", "Consumer groups typical usage"
+3. =OffsetCommit= – "Guarantees between consumers?", "Guarantees between consumers? (2)"
+4. =KafkaReplication= – "Replication", "Committed message", "Failing leader"
+5. =LcrRing= – "LCR Leader Election Algorithm" … "LCR example: Complete process"
+6. =LeaderElection= – "Idea: Randomized self-election"
+7. =SplitVote= – "Dealing with conflicts"
+8. =NewTermWithoutCrash= – "Dealing with conflicts"
+9. =EchoElection= – "Spanning Tree" … "Result"
 
 * ch_13 Consensus: Raft (=raft.py=)
 

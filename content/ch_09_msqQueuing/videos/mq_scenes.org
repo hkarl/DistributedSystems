@@ -1,0 +1,216 @@
+#+TITLE: Scene plan: message queuing, Kafka and graph leader election videos (ch_09) – draft
+
+Status (2026-12-11): all six built at 480p with subtitles; =check_videos.py=
+clean: =ConsumerGroups= (56 s), =OffsetCommit= (65 s), =KafkaReplication=
+(71 s), =RabbitTopicExchange= (44 s) in =mq.py=; =LcrRing= (64 s),
+=EchoElection= (82 s) in =election_graph.py=. Waiting for the first review
+round. The three Raft election videos (=election.py=, plan
+=election_scenes.org=) are not affected.
+
+Code would go to =mq.py= (scenes 1–4) and =election_graph.py= (scenes 5–6),
+shared building blocks from =../../templates/videos/dsscene.py= (node graph,
+messages in flight, =play_in_sim= for routine reactions, =auto_subscripts=).
+Shared layout helpers: =graphscene.py= (nodes, boxes, links, rows of
+cells). Captions English, as subtitles. All numbers below come from the
+models at the top of =mq.py= and =election_graph.py= and are asserted there.
+
+Decisions (2026-12-11): build all six. The open choices were left to me;
+defaults, to be confirmed in review:
+- Scene 2: the PINGO case (commit before processing) first.
+- Scene 4: say "dropped", with one caption that an alternate exchange could
+  catch it.
+- Scene 5: with the coda on classic LCR.
+- Scene 6: one video.
+
+Review round 1 (2026-12-11):
+- =OffsetCommit=, ending: "exactly once if output and offset are stored
+  together" sounded as if the impossibility could be avoided. Now: one
+  atomic write only looks like exactly once, because output and offset share
+  their fate; delivery is still at least once, the store hides the repeats;
+  exactly-once delivery stays impossible. Video now 83 s.
+
+Decisions taken while building:
+- Scene 1: group labels beside the group frames, received records below the
+  consumers; the spectrum part uses a plain "topic" box with three consumers.
+- Scene 2: the partition shows processed records green, twice processed
+  orange; consumers show "processed k" below them.
+- Scene 3: one log row per broker, the committed mark is a dashed line across
+  all rows; after the crash the producer resends m5 to B2 (ISR = {B2}).
+- Scene 4: queue boxes stay empty (messages pass through), received keys are
+  listed next to the consumers.
+- Scene 5: the coda replaces the rule panel by the classic rules and hides
+  the "largest so far" labels.
+- Scene 6: INVITEs carry the wave's colour (8 lilac, 19 teal, 22 yellow),
+  NACK red, DONE green; parent arrows in the wave colour; NACK/DONE carry the
+  wave's UID ("All messages carry an UID", slide "Spanning Tree"). Not yet
+  nice: around nodes 9, 5 and 8 message boxes overlap briefly.
+
+* Common layout (proposal)
+
+- MQ/Kafka scenes: producers left, broker/cluster middle, consumers right; a
+  partition or queue is a row of numbered cells that grows to the right.
+- Colours: records/messages HPIORANGE, acknowledgements and DONE HPIGREEN,
+  lost or ignored things HPIRED, offsets HPIBLUE.
+- Graph scenes: the slides' node positions and UIDs; each node shows its
+  current value; a side panel lists counters (messages so far, per type).
+- No MSC variants: up to 8 nodes and 47 messages would make an MSC unreadable.
+
+* Scene 1: =ConsumerGroups= (slides "Consumer groups", "Consumer groups:  Spectrum", "Consumer groups typical usage")
+
+Statement: each record goes to exactly one consumer per group; the grouping
+chooses between load balancing and broadcast.
+
+- The slide's figure: server 1 holds P0, P3; server 2 holds P1, P2. Group A =
+  {C1, C2}, group B = {C3, C4, C5, C6}. Assignment as in the figure:
+  A: C1 ← P0, P3; C2 ← P1, P2. B: C3 ← P0, C4 ← P3, C5 ← P1, C6 ← P2.
+- A producer appends r0 … r7 round-robin to P0, P1, P2, P3.
+- Each record flies to one consumer in A and one in B:
+  C1 gets r0, r3, r4, r7; C2 gets r1, r2, r5, r6; C3 r0, r4; C4 r3, r7;
+  C5 r1, r5; C6 r2, r6. Counter: 8 records, 16 deliveries (8 per group).
+- C2 leaves group A: rebalancing gives C1 all four partitions; the next
+  records all go to C1 ("works with growing and shrinking groups").
+- Ending: two small pictures of the spectrum: all consumers in one group =
+  load balancing; every consumer in its own group = broadcast.
+- Length ≈ 70 s.
+
+* Scene 2: =OffsetCommit= (slides "Guarantees between consumers?", "Guarantees between consumers? (2)")
+
+Statement: when the offset is committed decides whether a crash loses
+records (at most once) or repeats them (at least once).
+
+- One partition with records 0 … 9; committed offset 4 (next to read). C1
+  fetches 4, 5, 6 (one batch; Kafka pulls).
+- Run A, commit before processing: C1 commits offset 7, processes 4, crashes.
+  C2 takes over, reads the committed offset 7: records 5 and 6 are never
+  processed. Label "at most once".
+- Run B, commit after processing: C1 processes 4 and 5, crashes before the
+  commit. C2 starts at 4: records 4 and 5 are processed twice. Label "at
+  least once".
+- Both runs one after the other on the same layout, then side by side as a
+  summary.
+- Open choice: show the PINGO question's case (crash between commit and
+  processing) as the first run, as here? Decide before building.
+- Length ≈ 75 s.
+
+* Scene 3: =KafkaReplication= (slides "Replication", "Committed message", "Failing leader")
+
+Statement: a record is committed once all in-sync replicas have it; only an
+in-sync follower may become leader, and only uncommitted records can be lost.
+
+- Partition P0 on three brokers: leader B1, followers B2, B3; ISR = {B1, B2,
+  B3}. Producer waits for "all in-sync followers" (acks=all).
+- m1, m2: followers fetch like consumers; committed up to 2 (the
+  "committed" mark moves after the last in-sync follower has fetched).
+  Consumers can read m1, m2.
+- m3: B3 falls behind (slow, stops fetching). B2 has m3, B3 does not: the mark
+  stays at 2. B3 is removed from the ISR; the mark moves to 3.
+- m4: B1, B2 → committed up to 4.
+- m5 reaches only B1; B1 crashes before B2 fetches it. Producer got no ack.
+- New leader: only B2 is electable (B3 is not in the ISR). m5 is gone; it
+  was never committed, so no consumer ever saw it; the producer retries.
+- Points to the election part of the chapter for "how to elect".
+- Length ≈ 90 s.
+
+* Scene 4: =RabbitTopicExchange= (slides "RabbitMQ messaging model", "RabbitMQ messaging model – Example")
+
+Statement: a topic exchange copies a message into every queue whose binding
+matches; consumers of one queue share its messages round-robin.
+
+- The slide's figure: producer → exchange (type=topic). Q1 bound with
+  =*.key1.*= → Consumer 1. Q2 bound with =topic1.*.*= and
+  =topic2.notkey.*= → Consumers 2 and 3.
+- Six messages, =*= matches exactly one word:
+
+  | routing key     | queues | consumer  |
+  |-----------------+--------+-----------|
+  | topic1.key1.a   | Q1, Q2 | C1, C2    |
+  | topic2.key1.b   | Q1     | C1        |
+  | topic2.notkey.c | Q2     | C3        |
+  | topic1.x.d      | Q2     | C2        |
+  | topic3.y.e      | none   | dropped   |
+  | topic2.notkey.f | Q2     | C3        |
+
+- The binding that matches lights up per message; the unroutable message
+  fades (link to "Undeliverable messages?": dead-letter queue is for
+  rejected/expired messages, an unroutable one is dropped unless the
+  exchange has an alternate exchange).
+- Open choice: mention the alternate exchange, or only say "dropped"?
+- Length ≈ 60 s.
+
+* Scene 5: =LcrRing= (slides "LCR Leader Election Algorithm" … "LCR example: Complete process")
+
+Statement: the largest UID travels once around the ring; the node that gets
+its own UID back is the leader.
+
+- The slide's ring, anticlockwise: 17, 22, 5, 12, 7, 19, 9, 13.
+- Slide variant: every node sends the largest UID seen so far in every round.
+  Edge values per round (as in the figure):
+  - round 1: 17, 22, 22, 12, 12, 19, 19, 13
+  - round 2: 17, 22, 22, 22, 12, 19, 19, 19
+  - round 3: 19, 22, 22, 22, 22, 19, 19, 19
+  - round 4: 19, 22, 22, 22, 22, 22, 19, 19
+  - round 5: 19, 22, 22, 22, 22, 22, 22, 19
+  - round 6: 19, 22, 22, 22, 22, 22, 22, 22
+  - round 7: all 22
+  - round 8: node 22 receives 22: leader. n = 8 rounds, 64 messages.
+- Short coda: classic LCR forwards a UID only if it is bigger than the
+  receiver's own: the same ring needs 19 messages; the worst case (UIDs
+  sorted against the direction) still needs O(n²).
+- Open choice: include the coda, or stay with the slide variant only?
+- Length ≈ 60 s.
+
+* Scene 6: =EchoElection= (slides "Spanning Tree", "Spanning tree state machine", "Spanning Tree – Properties", "Example election: Graph" … "Result")
+
+Statement: every woken node starts a wave with its UID; bigger waves
+overrun smaller ones; only the biggest wave collects all replies, and its
+initiator becomes leader with a spanning tree.
+
+- The slide's graph: UIDs 17, 22, 12, 19, 9, 5, 8, 13; edges 17–22, 17–12,
+  22–12, 12–19, 19–9, 19–5, 9–5, 9–8, 5–8, 5–13.
+- Rules from the slide's state machine: INVITE from a bigger wave: join
+  (parent = sender), forward to all other neighbours; equal wave: NACK;
+  smaller wave: ignore. When all neighbours but the parent answered: DONE to
+  the parent. A node woken by a smaller INVITE starts its own wave.
+- Run (model): 19 wakes at t=0, 8 at t=0.5; the others are woken by INVITEs.
+  - Wave 8 dies at once: 9 and 5 already belong to wave 19 (2 INVITEs).
+  - Wave 19 spreads; 22 is woken by it and starts wave 22.
+  - Wave 22 overruns everything; non-tree edges answer NACK (12–17, 9–5, 9–8).
+  - DONEs flow back up the tree; 22 receives the last DONE at t=13: leader.
+- Totals: 27 INVITE, 10 NACK, 10 DONE = 47 messages.
+- Final tree = the slide "Result": 17→22, 12→22, 19→12, 9→19, 5→19, 13→5,
+  8→5 (edge 9–8 slightly slower to get exactly this tree).
+- Side panel per node: current wave, parent, replies outstanding.
+- Length ≈ 120 s; maybe split (waves; then echo of DONEs).
+
+* Smaller candidates
+
+- =ExactlyOnceAck= (slides "Exactly-once, without failures" …
+  "Practical consequence"): producer → broker → consumer with ACKs; the
+  broker crashes after storing but before the ACK; the producer resends: a
+  duplicate. Overlaps with scene 2.
+- =KafkaAppendPull= (slides "Partitioned topics", "Consuming from
+  partitions"): producers append, two consumers at different offsets, one
+  skips back. Probably too static for a video.
+
+* Priority (proposal)
+
+6 (=EchoElection=, replaces 21 pages of figure steps), 3, 2, 1, 5, 4.
+
+* Things noticed in the slides while planning
+
+- "LCR example: Complete process": the figure labels its steps 0–5, 7, 8. The
+  picture labelled "Step 7" shows round 6 and the one labelled "Step 8"
+  shows round 7; in round 8, 22 receives its own UID.
+- "LCR Leader Election Algorithm": the rule "If new UID < own UID: ignore new
+  UID, send largest UID so far" is the variant where every node sends every
+  round (n² = 64 messages here, always). Classic LCR sends nothing in this
+  case (19 messages here); O(n²) is its worst case. Worth one sentence on
+  the "LCR Leader Election" slide.
+- "Spanning tree state machine": in state Done, every INVITE is answered
+  with NACK. A bigger INVITE must restart the automaton there too (as in
+  Invited), otherwise a node that finished a small wave blocks the big one.
+  The state machine also has no transition for a node waking up on its own
+  (initiator).
+- "Example election" (figure page 6, "node 13 sends"): nodes 12, 9 and 5 carry
+  the label "done" right after joining wave 19, although they still wait for
+  replies; on the next picture they show 0 replies again.
