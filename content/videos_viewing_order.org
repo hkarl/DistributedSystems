@@ -91,6 +91,18 @@ Cross-chapter dependencies:
 7. =SessionTokens= – "From eventual to client-centric consistency" … "Implementation by vector clocks"
 8. =GCounterGossip= – "State-based CRDTs", "Examples for CRDTs"
 
+* ch_12 Distributed transactions, mutual exclusion, snapshots (=transactions.py=, =mutex.py=, =snapshot.py=)
+
+1. =LostUpdate= – "Example problem: Lost update" … "Main technique: Locks"
+2. =TwoPCRuns= – "2PC regular run: Commit" … "2PC with crashing coordinator"
+3. =TwoPCBlocking= – "2PC critical states", "Example: Two nodes fail"
+4. =ThreePCUnblock= – "Critical cases for 3PC", "Example unblocking run"
+5. =ThreePCPartition= – "Run with partition" … "Indistinguishable for A"
+6. =CentralMutex= – "A centralized algorithm for mutual exclusion", "Properties"
+7. =RicartAgrawala= – "Algorithm (Ricart and Agrawala, 1981)", "Example distributed mutual exclusion"
+8. =Cuts= – "Cut without messages" … "An implausible cut"
+9. =ChandyLamport= – "Distributed snapshot algorithm: Idea" … "Example run: Step 12"
+
 * ch_13 Consensus: Raft (=raft.py=)
 
 1. =LogReplication= (+ MSC) – "Basic operation for log replication", "Committing on followers"

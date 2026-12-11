@@ -1,0 +1,149 @@
+#+TITLE: Scene plan: distributed transactions, mutual exclusion, snapshots videos (ch_12)
+
+Status (2026-12-11): all nine built at 480p, in review.
+
+Decisions (2026-12-11): build all nine, each its own video.
+- Scenes 2 and 3: one video each (no merge).
+- Scene 5: own video.
+- Scene 6: own video.
+- Scenes 8 and 9: separate videos.
+- Scenes 8 and 9 use the bank example (not the slides' P^k messages).
+Numbers come from a small model (interleavings, message counts, a timed
+bank run with FIFO channels for cuts and the snapshot); the scenes will
+assert them.
+
+Code would go to =transactions.py= (scenes 1–5, transactions and commit
+protocols), =mutex.py= (scenes 6–7) and =snapshot.py= (scenes 8–9).
+Shared building blocks: =../../templates/videos/dsscene.py= (messages in
+flight, MSC, =play_in_sim=, =auto_subscripts=),
+=../../ch_07_mcast_ncs/videos/spacetime.py= (space-time diagrams with
+arrow labels) and =../../ch_09_msqQueuing/videos/graphscene.py= (nodes,
+boxes). Captions English, as subtitles.
+
+* Common layout (proposal)
+- Commit protocols: MSC with the coordinator in the middle, participants
+  left and right (as in =figures/2pc.tex=, =3pc.tex=); each process line
+  carries its FSM state as a small label that changes (Init, Ready,
+  Collect, Voted, PreCommit, Commit, Abort).
+- Bank examples: account boxes above the process lines; amounts in EUR.
+- Colours: commit / clear HPIGREEN, abort / violation HPIRED, votes and
+  requests HPIBLUE, markers (snapshot) HPIORANGE.
+
+* Scene 1: =LostUpdate= (slides "Example problem: Lost update", "Example problem: Inconsistent retrieval", "Main technique: Locks")
+- Part 1: X = 100. A adds 1 % interest, B deposits 10. Serial A, B gives
+  111.00; serial B, A gives 111.10. Interleaved (both read 100, A writes
+  101, B writes 110): A's update is lost, 110.
+- Part 2: inconsistent retrieval: X = Y = Z = 100, B moves 10 from Y to Z,
+  A sums X, Y, Z. A reads Y before and Z after B: sum 310, true total 300.
+- Part 3: the same two runs with locks: B waits for A's lock: 111.00;
+  A's read lock on Y delays B: sum 300.
+- Length ≈ 75 s.
+
+* Scene 2: =TwoPCRuns= (slides "2PC regular run: Commit", "2PC regular run: Abort", "2PC with crashing participant", "2PC with crashing coordinator")
+- Coordinator and two participants A, B; FSM state labels on each line.
+- Commit run: VOTE_REQUEST, two VOTE_COMMIT, GLOBAL_COMMIT; 6 messages.
+- Abort run: B votes abort; GLOBAL_ABORT.
+- Participant crashes before voting: coordinator times out in Collect,
+  aborts. Coordinator crashes after the votes: A and B wait in Voted.
+- Length ≈ 90 s.
+
+* Scene 3: =TwoPCBlocking= (slides "2PC critical states", "Example: Two nodes fail")
+- B in Voted times out and asks A: A in Init or Abort means abort, A in
+  Commit means commit, A in Voted helps nothing.
+- Coordinator and A fail after A got GLOBAL_COMMIT; B (in Voted) cannot
+  decide: A may have committed, or may have voted abort. B blocks until
+  one of them recovers.
+- Length ≈ 60 s.
+
+* Scene 4: =ThreePCUnblock= (slides "Critical cases for 3PC", "Example unblocking run")
+- Same three processes. Coordinator sends PREPARE_COMMIT only to A, then
+  crashes. B times out in Voted, asks A, sees PreCommit: both commit.
+- Contrast: had nobody reached PreCommit, all in Voted: abort is safe,
+  because nobody can have committed.
+- A normal 3PC commit costs 10 messages for two participants (2PC: 6).
+- Length ≈ 70 s.
+
+* Scene 5: =ThreePCPartition= (slides "Run with partition", "Run with partition – Options?", "Indistinguishable for A")
+- Five nodes A, B, D, E and the coordinator. Run 1: the coordinator
+  crashes after PREPARE_COMMIT to A only; A is cut off. B, D, E ask around
+  and abort. Run 2: the coordinator works, all reach PreCommit, A is cut
+  off before READY_COMMIT; the others commit.
+- Side by side at the end: A's view is identical in both runs, the right
+  decision differs: commit in one, abort in the other.
+- Length ≈ 80 s.
+
+* Scene 6: =CentralMutex= (slides "A centralized algorithm for mutual exclusion", "Properties")
+- A server with a queue; three clients request, one gets OK, the others
+  queue; RELEASE passes the grant on. 3 messages per entry.
+- Server crash: a waiting client cannot tell "queued" from "server dead".
+- Length ≈ 50 s.
+
+* Scene 7: =RicartAgrawala= (slides "Algorithm (Ricart and Agrawala, 1981)", "Example distributed mutual exclusion")
+- The slide example: A wants with sequence number 7, C with 9, B is
+  released. WANT messages A→B, A→C, C→A, C→B. B clears both; C sees 7 < 9
+  and clears A; A queues C. A enters; on leaving it clears C; C enters.
+- 8 messages = 2 entries × 2(n − 1) for n = 3.
+- Length ≈ 75 s.
+
+* Scene 8: =Cuts= (slides "Cut without messages", "Cut cutting a message", "An implausible cut")
+- Bank run with P1, P2, P3 at 100 each; transfers: P2 → P1 20 at t = 0,
+  P3 → P1 30 at t = 1.5, P2 → P3 10 at t = 2.5 (FIFO channels).
+- Cut before any message: 100 + 100 + 100 = 300.
+- Cut at t = 1 for all: the 20 is in flight; the states sum to 280:
+  a cut must also record channel contents.
+- Implausible cut: P1 after receiving 20, P2 before sending it: 320
+  (money counted twice); the receive is in the cut, its send is not.
+- Length ≈ 60 s.
+
+* Scene 9: =ChandyLamport= (slides "Distributed snapshot algorithm: Idea", "Distributed snapshot algorithm: Pseudo code", "Example run: Three node setup", "Example run: Step 1", "Example run: Step 12")
+- Same bank run; P1 starts the snapshot at t = 1.
+- Recorded: P1 = 100 (t = 1), P2 = 80 (t = 2), P3 = 70 (t = 2.5);
+  channel P2 → P1 holds 20, channel P3 → P1 holds 30; total 300.
+- The 10 that P2 sends at 2.5 reaches P3 after P2's marker: not recorded,
+  correctly so. Final balances 150 / 70 / 80, also 300.
+- Replaces the 14 static step pages of =figures/snapshot.tex=.
+- Length ≈ 100 s.
+
+* Smaller candidate (not planned): deadlock detection via snapshot
+- Wait-for edges recorded per process, merged at the initiator; a cycle
+  is a deadlock. Could be a 30 s tail of scene 9.
+
+* Decisions taken while building (2026-12-11)
+- Diagrams use the full width; the "time →" label is off (it collided
+  with the burned-in captions).
+- Commit protocols: message names stand as headings above the diagram
+  (two alternating rows, one per round), not on the arrows: the arrows of
+  consecutive rounds are too close for labels.
+- Scene 5 (=ThreePCPartition=): after both runs, a two-column table "A in
+  run 1 / A in run 2" with = between the rows and the right decision of
+  each run in red / green; shrinking both diagrams side by side was not
+  readable at 480p.
+- Scene 6 (=CentralMutex=): node graph, not a space-time diagram; the
+  token is a small yellow T that travels.
+- Scene 7 (=RicartAgrawala=): times from the event model, slowed by 1.8
+  so that each step has its caption; no names on the arrows (too dense),
+  the boxes in flight name each message and a colour legend sits above
+  the panels.
+- Scenes 8, 9: the model's times shifted by T0 = 0.6 so that the lines
+  are drawn before the first transfer. The consistent cut is not the
+  trivial one: P1 3.2, P2 1.1, P3 2.2 (states 150 / 80 / 70).
+
+* Open choices
+- None (all decided 2026-12-11).
+
+* Priority (proposal)
+9, 2, 4, 1, 7, 5, 8, 3, 6.
+
+* Things noticed in the slides (not changed)
+- "Example problem: Lost update": "Should be: 111 €"; serial B, A gives
+  111.10 €. Both serial orders are correct results.
+- "Example problem: Inconsistent retrieval": the code shows neither the
+  read of Z nor the credit to Z.
+- "Run with partition – Options?": "Options for B, C, E"; the participants
+  are B, D, E (C is the coordinator).
+- "Indistinguishability is the rub": ties "cannot have both if partitions
+  can happen" to FLP. FLP is about asynchrony with one crash, not about
+  partitions; partitions are rather CAP.
+- "Comparison mutual exclusion": token ring "at least 1" message per entry;
+  Tanenbaum gives 1 to ∞ (the token also circulates when nobody wants it).
+- =figures/snapshot.tex=: P1 seems to have a channel to itself.
