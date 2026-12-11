@@ -16,7 +16,7 @@ class Listener(threading.Thread):
                 continue 
                 
             if item['data'] == b"KILL":
-                self.pubsub.unsubscribe()
+                self.pubsub.punsubscribe()
                 print (self.name, ": unsubscribed and finished")
                 break
             else:

@@ -108,6 +108,9 @@ Which decoupling dimension means publishers and subscribers need not know each o
 - Pub/sub systems, in their strict form, do not keep memory!
   - No notifications of publications that happened before a
     subscription  
+  - Decoupling in time concerns *existing* subscriptions: a
+    notification may be delivered later, e.g., once the subscriber is
+    reachable again
 \pause
 - We cover systems that *do* keep memory in the next chapter: Message
   queuing 
@@ -157,7 +160,7 @@ Which decoupling dimension means publishers and subscribers need not know each o
   - For every key/interval in subscription, there must be a key/value
     pair with the same key and the value must lie in the interval 
 - Example
-  - P = { (a,5), (b, 17), (c, 7.5) }  matches S = { (a, 5), (c, [2,10)} 
+  - P = { (a,5), (b, 17), (c, 7.5) }  matches S = { (a, 5), (c, [2,10)) } 
 
 *** Matching in subject-based P/S 
     :PROPERTIES:
@@ -245,25 +248,24 @@ Which decoupling dimension means publishers and subscribers need not know each o
 
 #+BEAMER: \pause
 - Scales up, but still does not deal with failures 
-\pause
 
-
-
-**** PINGO!                                                       :B_alertblock:
-     :PROPERTIES:
-     :BEAMER_env: alertblock
-     :END:
-[[pingo://pingo.coactum.de/711130/6a3d13a7b7fc6d00079cd9ab][In the flooding approach for distributed event routing, one type of message is flooded to all servers and the other is sent to exactly one server. What is the primary drawback?]]
 *** Flooding 
 
 - Simplest option:
-  - Flood *either* subscriptions *or* notifications to
+  - Flood *either* subscriptions *or* publications to
     all servers
   - The other type is sent to *exactly* one server
 - Issues:
   - Dependability
   - Load balancing
   - ... 
+\pause
+
+**** PINGO!                                                       :B_alertblock:
+     :PROPERTIES:
+     :BEAMER_env: alertblock
+     :END:
+[[pingo://pingo.coactum.de/711130/6a3d13a7b7fc6d00079cd9ab][In the flooding approach for distributed event routing, one type of message is flooded to all servers and the other is sent to exactly one server. What is the primary drawback?]]
 
 
 ** Content-based routing 
@@ -326,7 +328,7 @@ Which decoupling dimension means publishers and subscribers need not know each o
   symmetric 
 
 
-*** CBCB  predicates 
+*** CBCB predicates 
 
 - Recall: A predicate $p$  *selects* a message $m$  if message attributes match
   - We write $p(m) = \text{ True}$ for short 
@@ -485,7 +487,11 @@ print("Average temperature for zipcode '%s' was %dF" % (
 
 - Great and simple to use for simple scenarios
 - But: 
-  - Filtering happens *at subscriber*! 
+  - Where does filtering happen?
+    - ZeroMQ 2.x: always *at the subscriber*; all data crosses the network
+    - Since ZeroMQ 3.x: *at the publisher* for ~tcp://~ and ~ipc://~
+      (subscriptions are sent to the publisher); at the subscriber for
+      multicast (~epgm://~)
   - Hard to make this scale to truly distributed, large-scale setups
   - \href{https://zguide.zeromq.org/}{Longer discussion} on
     how to scale up  and build advanced pub/sub patterns in 0mq 
@@ -496,7 +502,7 @@ print("Average temperature for zipcode '%s' was %dF" % (
      :PROPERTIES:
      :BEAMER_env: alertblock
      :END:
-[[pingo://pingo.coactum.de/711130/6a3d13a7b7fc6d00079cd99c][In 0mq pub/sub, where does topic filtering happen?]]
+[[pingo://pingo.coactum.de/711130/6a3d13a7b7fc6d00079cd99c][In 0mq pub/sub over tcp:// (ZeroMQ 3.x and later), where does topic filtering happen?]]
 ** Redis 
    :PROPERTIES:
    :CUSTOM_ID: sec:redis
@@ -596,7 +602,7 @@ class Listener(threading.Thread):
                 continue 
                 
             if item['data'] == b"KILL":
-                self.pubsub.unsubscribe()
+                self.pubsub.punsubscribe()
                 print(f"{self.name}: unsubscribed and finished")
                 break
             else:
