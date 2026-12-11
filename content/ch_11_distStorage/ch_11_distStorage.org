@@ -409,9 +409,11 @@ on the same object clear
 \vfill
 \onslide<2->
 
-Note: This example reads at replica; this is allowed in some systems
-(for read throughput) but not all (e.g., etcd mandates reading at
-primary; this example would not work there) 
+Note: This example reads at a replica; some systems allow this for
+read throughput (e.g., serializable reads in etcd, which may be
+stale). A linearizable read in etcd is first confirmed with the leader
+(ReadIndex), even when a follower serves it; then this run cannot
+happen. 
 
 
 \onslide<1->
@@ -526,7 +528,7 @@ print ("B:", x, z)
 
 # Process C: 
 z = 1
-print ("C:", y, z)
+print ("C:", x, y)
 #+END_SRC
 
 
@@ -817,6 +819,14 @@ Rules:
    - During a lease, server will push updates to replicating clients;
      afterwards, clients have to poll  
 
+\pause
+**** PINGO!                                                       :B_alertblock:
+     :PROPERTIES:
+     :BEAMER_env: alertblock
+     :END:
+
+[[pingo://pingo.coactum.de/711130/6a3d13ce487dc200089887ba][In a push-based (server-initiated) update propagation protocol, what state must the server maintain that a pull-based protocol does NOT require?]]
+
 *** Pull vs. push: Issues 
 
 | Issue           | Push-based               | Poll-based   |
@@ -868,7 +878,9 @@ fault tolerance*!
 
 - Consistency guarantee?
   - Not strict (why?)
-  - Sequential and weaker: yes 
+  - Linearizable: yes \textendash{} each operation takes effect at the
+    single copy, between invocation and response
+  - Hence also sequential and weaker 
 
     
 *** Primary, no replication, example 
@@ -1057,13 +1069,6 @@ Object o not replicated;  p at S1, *S2*, S3; q at S3, *S4*
   - Each site can easily keep track of sequence of updates 
 - Alternatives? 
 
-\pause
-**** PINGO!                                                       :B_alertblock:
-     :PROPERTIES:
-     :BEAMER_env: alertblock
-     :END:
-
-[[pingo://pingo.coactum.de/711130/6a3d13ce487dc200089887ba][In a push-based (server-initiated) update propagation protocol, what state must the server maintain that a pull-based protocol does NOT require?]]
 *** Thought experiment: Write only once? 
 
 - Possible alternative: Write only locally? 
