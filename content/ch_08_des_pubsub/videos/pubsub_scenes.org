@@ -1,11 +1,13 @@
-#+TITLE: Scene plan: publish/subscribe and event routing videos (ch_08) – draft
+#+TITLE: Scene plan: publish/subscribe and event routing videos (ch_08)
 
-Status (2026-12-11): six videos built at 480p in =pubsub.py=, with
-subtitles; =check_videos.py= clean: =PubSubDecoupling=,
-=PubSubDecouplingTime=, =ServerGroupRouting=, =RendezvousDuplicates=,
-=CbcbSubscribe=, =CbcbForward=. Waiting for the first review round. Scenes 2
-and 5 not built (not decided). All numbers come from the models in
-=pubsub.py= and are asserted there.
+Status (2026-12-11): final. Five videos signed off after review round 1:
+=PubSubDecoupling=, =ServerGroupRouting=, =RendezvousDuplicates=,
+=CbcbSubscribe=, =CbcbForward=. Rendered at 1080p60 with subtitles;
+=check_videos.py= clean, lengths match the 480p versions. Uploaded to
+Moodle (Videos, subsection "Kapitel 8, Publish/subscribe"), in the order of
+=videos_viewing_order.org=. =PubSubDecouplingTime= was dropped. Scenes 2
+(=MatchingKinds=) and 5 (=RedisPatterns=) not built (not decided). All
+numbers come from the models in =pubsub.py= and are asserted there.
 
 Code would go to =pubsub.py=, shared building blocks from
 =../../templates/videos/dsscene.py= (node graph, messages in flight,

@@ -59,6 +59,15 @@ Cross-chapter dependencies:
 10. =ViewSyncFlush= – "View-synchronous group communication"; video only (the
     flush protocol has no slide), points ahead to ch_12's distributed snapshot
 
+* ch_08 Publish/subscribe and event routing (=pubsub.py=)
+
+1. =PubSubDecoupling= – "Subscribe, publish, notify", "Key characteristics", "No memory"
+2. =ServerGroupRouting= – "Centralised server", "Flooding"
+3. =RendezvousDuplicates= – "Group of centralized servers" (after scene 2,
+   whose first part is the central server)
+4. =CbcbSubscribe= – "Name-based event routing: CBCB", "CBCB setup" … "CBCB routing table"
+5. =CbcbForward= – "CBCB forwarding"
+
 * ch_09 Message queuing: leader election (=election.py=)
 
 1. =LeaderElection= – "Idea: Randomized self-election"
