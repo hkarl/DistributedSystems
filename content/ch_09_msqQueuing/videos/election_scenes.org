@@ -1,5 +1,10 @@
 #+TITLE: Scene plan: Raft leader election videos (ch_09)
 
+Status (2026-12-11): final, 1080p60 with subtitles, in Moodle subsection
+"Kapitel 9, Message queuing" (section 33, cmids 43974–43976, sizes
+verified): =LeaderElection= (83 s), =SplitVote= (78 s),
+=NewTermWithoutCrash= (64 s).
+
 Code: =election.py=; model and scene base shared with ch_13:
 =../../templates/videos/raftscene.py=. Captions in English (as the slides),
 terms as on the slides "Idea: Randomized self-election" and "Dealing with

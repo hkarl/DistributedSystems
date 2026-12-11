@@ -1,11 +1,14 @@
-#+TITLE: Scene plan: message queuing, Kafka and graph leader election videos (ch_09) – draft
+#+TITLE: Scene plan: message queuing, Kafka and graph leader election videos (ch_09)
 
-Status (2026-12-11): all six built at 480p with subtitles; =check_videos.py=
-clean: =ConsumerGroups= (56 s), =OffsetCommit= (65 s), =KafkaReplication=
-(71 s), =RabbitTopicExchange= (44 s) in =mq.py=; =LcrRing= (64 s),
-=EchoElection= (82 s) in =election_graph.py=. Waiting for the first review
-round. The three Raft election videos (=election.py=, plan
-=election_scenes.org=) are not affected.
+Status (2026-12-11): final. All six approved after review round 1, rendered
+at 1080p60 with subtitles (=check_videos.py= clean, lengths match 480p) and
+uploaded to Moodle, subsection "Kapitel 9, Message queuing" (section 33,
+cmids 43968–43973, file sizes verified): =RabbitTopicExchange= (43 s),
+=ConsumerGroups= (55 s), =OffsetCommit= (83 s), =KafkaReplication= (70 s)
+in =mq.py=; =LcrRing= (62 s), =EchoElection= (82 s) in =election_graph.py=.
+The three Raft election videos (=election.py=, plan =election_scenes.org=)
+were added to the same subsection on 2026-12-11 (cmids 43974–43976, sizes
+verified), between =LcrRing= and =EchoElection=, as in the viewing order.
 
 Code would go to =mq.py= (scenes 1–4) and =election_graph.py= (scenes 5–6),
 shared building blocks from =../../templates/videos/dsscene.py= (node graph,
