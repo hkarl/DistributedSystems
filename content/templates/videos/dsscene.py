@@ -10,7 +10,10 @@ message). run() lets the shown system's time (sim_time) pass from event to event
 arrival a message's on_arrive handler runs, it may change the receiver and post answers at
 once, while other messages are still underway. A lost message stops on the way and is
 crossed out. While a handler plays its animations, sim_time stands still (everything in
-flight pauses): that is the time for looking at what happens.
+flight pauses): that is the time for looking at what happens. Use that only for moments
+worth a pause: a pause at every arrival makes the motion stop and go (jerky). Routine
+reactions (a dot, a label, a panel update) go to play_in_sim(): they run in sim time,
+while the messages keep moving.
 
 Everything drawn per moment of sim_time (message positions, MSC arrows and cursor, time
 listeners such as timer bars) is a function of sim_time, so all of it stays in step.
@@ -26,10 +29,25 @@ from manim import *
 from dataclasses import dataclass
 from pathlib import Path
 import random
+import re
 import sys
+from xml.sax.saxutils import escape as xml_escape
 
 sys.path.append(str(Path(__file__).parent))
 from HPI_const import *
+
+
+# name_X, name_1, name_{12}: a subscript (a single capital or digit, or braces), not snake_case
+SUBSCRIPT = re.compile(r"(\w)_(\{[^}]*\}|[A-Z0-9])(?![A-Za-z0-9_])")
+
+
+def _family_ids(anim):
+    """ids of the mobjects an animation changes: its mobject and, for a Transform, its target"""
+    ids = {id(m) for m in anim.mobject.get_family()}
+    target = getattr(anim, "target_mobject", None)
+    if target is not None:
+        ids |= {id(m) for m in target.get_family()}
+    return ids
 
 
 class Captions:
@@ -334,19 +352,40 @@ class MessageScene(Captions, Scene):
         self.time_listeners = []    # (f, mobject): f(sim_time) updates mobject, e.g. timer bars
         self.flights = []
         self.fades = []             # mobjects fading out in sim time: dict(mob, t, d, pristine)
+        self.sim_anims = []         # manim animations running in sim time: dict(anim, t, d)
+        self._advancing = False
+        self.flight_pauses = []     # (video time, sim time, duration, messages in flight)
         self.caption_end = 0.0
         self.net_rng = random.Random(self.latency_seed)
         self.script()
+        self._write_pauses()
+
+    def _write_pauses(self):
+        """<Scene>.pauses next to the video: every pause while messages were in flight (their
+        motion stops). check_videos.py warns about many short ones (stop-and-go motion)."""
+        path = getattr(self.renderer.file_writer, "movie_file_path", None)
+        if not path:
+            return
+        lines = [f"{v:.2f} {t:.2f} {d:.2f} {n}" for v, t, d, n in self.flight_pauses]
+        Path(path).with_suffix(".pauses").write_text(
+            "# video_time sim_time duration messages_in_flight\n" + "\n".join(lines) + "\n")
 
     def script(self):
         raise NotImplementedError
 
     # ---------- Text ----------
+    auto_subscripts = False     # True: label() shows m_A, VT_C, x_{12} with real subscripts
+
     def label(self, text, size=None, **kwargs):
         # font scaling works around a kerning problem in manim/pango
         # (https://github.com/ManimCommunity/manim/issues/2844)
         size = self.font_size if size is None else size
         kwargs.setdefault("font", HPI_Font)
+        if self.auto_subscripts and SUBSCRIPT.search(text):
+            # Pango markup keeps the course font (MathTex would switch to LaTeX's)
+            markup = SUBSCRIPT.sub(lambda m: f"{m.group(1)}<span size=\"80%\" rise=\"{-int(size * 5 * 0.06 * 1024)}\">{m.group(2).strip('{}')}</span>",
+                                   xml_escape(text))
+            return MarkupText(markup, font_size=size*5, **kwargs).scale(0.2)
         return Text(text, font_size=size*5, **kwargs).scale(0.2)
 
     def title(self, text, size=26):
@@ -536,6 +575,8 @@ class MessageScene(Captions, Scene):
     def _render(self, now):
         for f, _ in self.time_listeners:
             f(now)
+        for sa in self.sim_anims:
+            sa["anim"].interpolate(min(1.0, max(0.0, (now - sa["t"]) / sa["d"])))
         for fl in self.flights:
             self._render_flight(fl, now)
         for fd in self.fades:
@@ -557,6 +598,7 @@ class MessageScene(Captions, Scene):
                     if fl.cross is not None:
                         movers.append(fl.cross)
             movers += [fd["mob"] for fd in self.fades]
+            movers += [sa["anim"].mobject for sa in self.sim_anims]
             if self.msc:
                 movers += self.msc.movers(end)
             # Animations must run on everything that changes: manim draws other mobjects
@@ -566,7 +608,11 @@ class MessageScene(Captions, Scene):
             carrier = Mobject()
             anims = [UpdateFromAlphaFunc(carrier, lambda m, a: self._render(base + a * duration))]
             anims += [UpdateFromAlphaFunc(m, lambda m, a: None) for m in dict.fromkeys(movers)]
-            self.play(*anims, run_time=duration, rate_func=linear)
+            self._advancing = True
+            try:
+                self.play(*anims, run_time=duration, rate_func=linear)
+            finally:
+                self._advancing = False
             self.remove(carrier)
         self.sim_time = end
         self._render(end)
@@ -583,6 +629,8 @@ class MessageScene(Captions, Scene):
         for fd in [fd for fd in self.fades if now >= fd["t"] + fd["d"]]:
             self.fades.remove(fd)
             self.remove(fd["mob"])
+        for sa in [sa for sa in self.sim_anims if now >= sa["t"] + sa["d"]]:
+            self._finish_sim_anim(sa)
 
     def _next_event(self, until, timeouts):
         now = self.sim_time
@@ -595,7 +643,8 @@ class MessageScene(Captions, Scene):
         if until is not None:
             cands.append((until, 2, Event("until", until)))
         if not cands:
-            tails = [fl.t_gone for fl in self.flights] + [fd["t"] + fd["d"] for fd in self.fades]
+            tails = ([fl.t_gone for fl in self.flights] + [fd["t"] + fd["d"] for fd in self.fades]
+                     + [sa["t"] + sa["d"] for sa in self.sim_anims])
             if tails and max(tails) > now:
                 cands.append((max(tails), 3, Event("tail", max(tails))))
         timer = self.next_timer()
@@ -658,6 +707,63 @@ class MessageScene(Captions, Scene):
                 self.flights.remove(fl)
             self.play(*[FadeOut(m) for m in mobs], run_time=0.3)
         super().wait(*args, **kwargs)
+
+    # ---------- Animations in sim time ----------
+    def play_in_sim(self, *anims, duration=0.4, start=0.0):
+        """Run manim animations in sim time: they progress while run() lets time pass, so
+        messages in flight keep moving (no stop and go at each arrival). For the routine
+        reaction to an arrival; use self.play for a moment that deserves a pause.
+
+        An animation of a mobject that is still animated in sim time first jumps to the end
+        of the older one. A pause (play, wait) brings pending ones to their end on the way."""
+        from manim.animation.animation import prepare_animation
+        anims = [prepare_animation(a) for a in anims]
+        new = set().union(*[_family_ids(a) for a in anims]) if anims else set()
+        for sa in [sa for sa in self.sim_anims if _family_ids(sa["anim"]) & new]:
+            self._finish_sim_anim(sa)
+        for a in anims:
+            a._setup_scene(self)
+            a.begin()
+            # a part of a group already on screen (a node's circle) must not be added again:
+            # on top level it would be drawn over its siblings (the node's name)
+            if a.mobject not in self.get_mobject_family_members():
+                self.add(a.mobject)
+            self.sim_anims.append(dict(anim=a, t=self.sim_time + start, d=max(duration, 1e-6)))
+
+    def _finish_sim_anim(self, sa):
+        if sa in self.sim_anims:
+            self.sim_anims.remove(sa)
+            sa["anim"].finish()
+            sa["anim"].clean_up_from_scene(self)
+
+    def play(self, *anims, **kwargs):
+        """Scene.play; a pause (any play outside advance) also brings animations pending in
+        sim time to their end, so nothing stays half faded while sim time stands still"""
+        if not self._advancing:
+            n = sum(1 for fl in self.flights if not fl.handled and fl.t0 <= self.sim_time + 1e-9)
+            if n:
+                d = kwargs.get("run_time") or max([getattr(a, "run_time", 1.0) for a in anims] or [1.0])
+                self.flight_pauses.append((self.renderer.time, self.sim_time, d, n))
+        if self._advancing or not self.sim_anims:
+            return super().play(*anims, **kwargs)
+        mobs = set().union(*[_family_ids(a) for a in anims if isinstance(a, Animation)]) if anims else set()
+        pending = list(self.sim_anims)
+        done = []
+        for sa in pending:
+            if _family_ids(sa["anim"]) & mobs:
+                self._finish_sim_anim(sa)
+            else:
+                done.append(sa)
+        extra = []
+        for sa in done:
+            a0 = min(1.0, max(0.0, (self.sim_time - sa["t"]) / sa["d"]))
+            extra.append(UpdateFromAlphaFunc(sa["anim"].mobject,
+                                             lambda m, x, sa=sa, a0=a0: sa["anim"].interpolate(a0 + (1 - a0) * x),
+                                             run_time=0.3))
+        result = super().play(*anims, *extra, **kwargs)
+        for sa in done:
+            self._finish_sim_anim(sa)
+        return result
 
     def pass_time(self, duration):
         """Time passes; messages underway move on and arrive"""

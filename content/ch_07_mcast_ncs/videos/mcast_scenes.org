@@ -1,11 +1,48 @@
 #+TITLE: Scene plan: multicast ordering and logical time videos (ch_07) – draft
 
-Status (2026-12-09): ideas only, nothing built yet. Order below = order in the
+Status (2026-12-10): all scenes built at 480p (11 videos: the 10 planned
+scenes plus =CbcastDeliveryMSC=), with subtitles; =check_videos.py= clean.
+Waiting for the first review round. No 1080p yet. Order below = order in the
 chapter; priority see the end.
 
-Code would go to =mcast.py= (scenes 1–3, 7) and =clocks.py= (scenes 4–6),
-shared building blocks from =../../templates/videos/dsscene.py= (MSC,
-messages, captions). Captions English, as subtitles (=add_subtitles.sh=).
+Code would go to =mcast.py= (scenes 1–3, 7, with 1b, 2b, 7b) and =clocks.py=
+(scenes 4–6), shared building blocks from =../../templates/videos/dsscene.py=
+(MSC, messages, captions). Captions English, as subtitles (=add_subtitles.sh=).
+
+Decisions (2026-12-09):
+- ACK implosion is its own clip (scene 1b), not the ending of scene 1.
+- Token passing is its own clip (scene 2b), not a second part of scene 2.
+- Scene 2: the sequencer is its own process (a fourth line S), not one of the
+  replicas.
+- Scene 6: build the MSC variant =CbcastDeliveryMSC=; keep the state panel
+  small (see scene 6).
+- Scene 7: the flush protocol gets its own video (scene 7b); scene 7 ends with
+  a forward reference to it.
+- Scene 7b is video-only (no flush slide in ch_07); it ends with a forward
+  reference to the distributed snapshot protocol in ch_12.
+
+Decisions taken while building (2026-12-10):
+- Scene 6: =CbcastDelivery= is the node view (triangle of processes, state
+  blocks on the right); =CbcastDeliveryMSC= the space-time view of the same run.
+- Scene 6, part 2: concurrent messages m3 (from A) and m4 (from C) after the
+  first run, delivered in different orders (A: m3, m4; B and C: m4, m3).
+- Scene 1: reception and delivery shown as two kinds of dots on one line
+  (hollow = received, filled = delivered), not as two lanes per process.
+- Scene 2: message ids as on the slide, =(A,0)=, =(C,0)= (originator, i from 0).
+- Scene 2b: a sender's own message is delivered at once (label above the
+  line); the token leaves 0.2 s after the transmission so that the boxes do
+  not overlap.
+- Scene 7: the closing summary shows the four cases as a 2×2 grid of
+  thumbnails.
+
+Review round 1 (2026-12-11):
+- All scenes: routine reactions to an arrival run in sim time
+  (=play_in_sim=); messages no longer stop at every arrival.
+- Scene 3: no longer suggests that total order gives causal order. Captions
+  now: FIFO does not help (different senders); total order does not promise
+  it either (same order everywhere, not cause before effect).
+- Notation: on screen real subscripts (m_A, VT_C via =auto_subscripts=);
+  subtitles say it in words ("A's question", "C's VT"), no underscores.
 
 * Common layout (proposal)
 
@@ -43,8 +80,22 @@ messages back and delivers them in sender order. Reception ≠ delivery.
 - m2 arrives → C delivers m2, then m3 from the queue in one step.
 - Closing caption: FIFO says nothing about messages of *different* senders
   (lead-in to scene 2).
-- Optional ending (or own short clip, see below): 20 receivers, one message,
-  20 ACKs converge on A (implosion); then the same with an ACK tree.
+- (ACK implosion: own clip, scene 1b.)
+
+* Scene 1b: =AckImplosion= (slides "Fancy techniques")
+
+Statement: with positive ACKs, one multicast to a large group causes a flood
+of ACKs at the sender; collecting them along a tree spreads the load.
+
+- Sender A and 20 receivers on a circle around it. A multicasts one message.
+- All 20 ACKs head back to A at once; A's input queue (small, capacity from
+  the model, e.g. 8) fills, the rest are dropped; A cannot tell lost data from
+  lost ACKs and retransmits, which causes more ACKs.
+- Same message again with a tree (fan-out 4: A → 4 nodes → 16 nodes): each
+  node collects the ACKs of its children and sends one combined ACK up. A
+  gets 4 ACKs, no node more than 4.
+- Counts (ACKs per node, drops, retransmissions) from the model.
+- ≈ 30–40 s. No MSC variant (20 lines do not fit).
 
 * Scene 2: =TotalOrderSequencer= (slides "Total order", "Usage: State machine replication", "Implementing TO with central sequencer")
 
@@ -58,8 +109,8 @@ that order.
   time. Network delays differ: B gets the deposit first → 150 → 165; C gets
   the interest first → 110 → 160. A's and C's own copies likewise. Balances in
   red: 165 / 165 / 160 (exact values from the model).
-- Rewind. Add sequencer S (a fourth line, or one of the replicas – slide says
-  "fixed or rotating"). Messages still go to everybody, but go into a waiting
+- Rewind. Add sequencer S as its own process, a fourth line (decided; the
+  slide says "fixed or rotating", which we leave to a caption). Messages still go to everybody, but go into a waiting
   queue; S sends "order (A,1) → #1", "order (C,1) → #2" by reliable in-order
   unicast. Replicas deliver in sequence-number order: 165 everywhere.
 - Show one replica that gets the order message *before* the data message: it
@@ -67,9 +118,28 @@ that order.
 - Closing captions: state machine replication = same start + same events in
   same order + determinism → same state (link to Raft in ch_13). S is a single
   point of failure and a bottleneck.
-- Optional second part: token passing (slide "Total order with token
-  passing"): the token carries the next sequence number around the ring; only
-  the token holder sends. Could be its own short clip =TotalOrderToken=.
+- (Token passing: own clip, scene 2b.)
+
+* Scene 2b: =TotalOrderToken= (slides "Total order with token passing")
+
+Statement: without a sequencer, a token that circulates on a ring carries the
+next sequence number; only the token holder transmits, so numbers are unique
+and gap-free.
+
+- Same bank example and replicas as scene 2 (A, B, C, balance 100), ring
+  A → B → C → A. A originates "deposit +50", C "interest +10 %"; both wait
+  in their =Sendqueue=.
+- The token (seqnr 1) starts at B: nothing to send, passes it on. C sends
+  interest as #1, token now 2, to A; A sends deposit as #2, token 3, to B.
+- Every replica delivers in seqnr order: interest, then deposit,
+  100 → 110 → 160 everywhere (values from the model). Order differs from
+  scene 2's sequencer run, but it is the same everywhere – that is all total
+  order asks for.
+- One replica receives #2 before #1: it waits in the =DeliverQueue= until #1
+  arrives (the =while= loop of the pseudocode).
+- Closing caption: no central bottleneck, but a sender waits for the token;
+  a lost token or a crashed holder needs recovery.
+- ≈ 60–80 s. MSC variant optional.
 
 * Scene 3: =CausalNotTime= (slides "Preserve causality – example", "Timestamps?", "Time unequal causality", "Imperfect timestamps hide causality")
 
@@ -160,9 +230,11 @@ here.
   m3 is concurrent with m1 and m2. A delivers m3 after m1; B delivers it
   before m2 or after, as the network decides. Delivery orders differ between
   processes – allowed: causal order is not total order.
-- Optional MSC-only variant =CbcastDeliveryMSC= if the panel gets crowded.
+- MSC variant =CbcastDeliveryMSC= (decided). Panel kept small in both: per
+  process only VT and the message currently checked, with its two conditions;
+  the holdback queue as a short list of message names.
 
-* Scene 7: =ViewSynchrony= (slides "Messages vs views?", "Messages and views, plausible/disallowed sequences", "View-synchronous group communication")
+* Scene 7: =ViewSynchrony= (slides "Messages vs views?", "Messages and views, plausible sequences" … "Messages and views, disallowed sequences 2", "View-synchronous group communication")
 
 Statement: a message sent in view V is delivered by all surviving members in
 V, or by none; never after the view without the sender.
@@ -180,19 +252,41 @@ V, or by none; never after the view without the sender.
   protocol): before installing {B, C}, B and C send each other the messages
   of the old view they have not yet seen as stable; B forwards m to C; both
   deliver m in {A, B, C}, then install {B, C}.
-- Decide whether the flush part belongs in the video or only in a caption,
-  since the slides do not cover it.
+- Ends with a forward reference: "How B and C agree on case 2 instead of 4:
+  the flush protocol, next video" (decided: flush gets its own video, 7b).
+
+* Scene 7b: =ViewSyncFlush= (slides "View-synchronous group communication")
+
+Statement: before a new view is installed, the survivors exchange the
+messages of the old view that not everybody has yet; so all of them deliver
+the same messages in the old view (agreement).
+
+- Start where scene 7 replay 4 starts: view {A, B, C}; A multicasts m, only B
+  receives it; A crashes.
+- The membership service proposes view {B, C}. B and C stop sending new
+  application messages.
+- Each sends its *unstable* messages of the old view (received, but not known
+  to be received by all) to the members of the new view: B forwards m to C.
+  Then each sends "flush".
+- C delivers m – still in view {A, B, C}. When a process has a flush from
+  every member of the new view, it installs {B, C}.
+- Result as replay 2 of scene 7 (green). Stable messages need no forwarding:
+  show one earlier message m0 that all had acknowledged and is skipped.
+- Beyond the slides (Birman's flush protocol in Isis, \cite{Birman:1987:ViewSync}
+  is the slides' source for the definition). Video-only (decided): the
+  chapter gets no flush slide; the topic comes back with the distributed
+  snapshot protocol (ch_12, "Distributed snapshot algorithm").
+- Closing caption: forward reference to the distributed snapshot in ch_12,
+  which uses a closely related marker idea.
+- ≈ 60–90 s. MSC variant likely the clearest form; decide after the first
+  480p render.
 
 * Smaller candidates
 
-- =AckImplosion=: one sender, 20 receivers; 20 ACKs arrive at once, the
-  sender's queue overflows; then ACKs collected along a tree (slide "Fancy
-  techniques"). ≈ 30 s.
 - =OrderingZoo=: three messages, two senders; for each semantics (reliable,
   FIFO, causal, total, FIFO total) show which delivery orders at B and C are
   allowed (green) and which not (red). Could open the chapter or serve as a
   recap at its end; fits the summary slide (Hadzilacos & Toueg).
-- =TotalOrderToken=: see scene 2.
 
 * Priority (proposal)
 
@@ -201,8 +295,9 @@ V, or by none; never after the view without the sender.
 2. Scene 5 (vector clocks) and scene 4 (Lamport clocks, rubberband) – share the
    execution, build together.
 3. Scene 2 (sequencer) – concrete diverging-replicas example.
-4. Scene 7 (view synchrony).
+4. Scene 7 (view synchrony), then 7b (flush).
 5. Scene 1 (FIFO holdback), scene 3 (causality vs. timestamps).
+6. Scenes 1b (ACK implosion), 2b (token passing).
 
 * Things noticed in the slides while planning
 

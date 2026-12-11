@@ -13,6 +13,8 @@ Cross-chapter dependencies:
 - ch_04 =ConsistentHashing= introduces the ring that ch_06 (Chord) builds on.
 - ch_09's election videos come before ch_13's Raft videos, which assume how a
   leader is elected.
+- ch_07 =TotalOrderSequencer= mentions Raft (ch_13): there the leader decides
+  the order. ch_07 =ViewSyncFlush= points ahead to the distributed snapshot (ch_12).
 
 * ch_04 Improving client/server (=lb.py=, =proxy.py=, =memcached.py=)
 
@@ -40,6 +42,24 @@ Cross-chapter dependencies:
 4. =PlaxtonRouting= – "An alternative routing table" … "Forwarding flow chart"
 5. =RarestFirst= – "Bittorrent"
 6. =KademliaLookup= (+ MSC: =KademliaLookupMSC=) – "Mainline DHT", "Alternative DHT structure: Kademlia"
+
+* ch_07 Group communication (=mcast.py=, =clocks.py=)
+
+Status: 480p review versions (=480p15/=), not yet finalized at 1080p.
+
+1. =FifoHoldback= – "Idea: Multicast protocol", "Holdback", "Implementing FIFO"
+2. =AckImplosion= – "Fancy techniques"
+3. =TotalOrderSequencer= – "Total order", "Usage: State machine replication",
+   "Implementing TO with central sequencer"
+4. =TotalOrderToken= – "Total order with token passing"
+5. =CausalNotTime= – "Preserve causality – example" … "Imperfect timestamps hide causality"
+6. =LamportClocks= – "Happened-before, example" … "LamportTime properties"
+7. =VectorClocks= – "Vector clocks" … "Graphical interpretation"
+8. =CbcastDelivery= (+ MSC: =CbcastDeliveryMSC=) – "CBCAST protocol", "CBCAST example"
+9. =ViewSynchrony= – "Messages vs views?", "Messages and views, plausible
+   sequences" … "Messages and views, disallowed sequences 2"
+10. =ViewSyncFlush= – "View-synchronous group communication"; video only (the
+    flush protocol has no slide), points ahead to ch_12's distributed snapshot
 
 * ch_09 Message queuing: leader election (=election.py=)
 
