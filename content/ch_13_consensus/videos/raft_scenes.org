@@ -1,5 +1,13 @@
 #+TITLE: Scene plan: Raft videos (ch_13)
 
+
+Moodle (2026-12-11): the six MSC versions are in subsection "Kapitel 13,
+Consensus" (section 36), cmids 44001-44006, in viewing order, sizes verified.
+NoCommitPreviousTermMSC and CommitCurrentTermMSC were over the 10 MB upload
+limit; they were re-encoded (libx264, CRF 23, preset slow, subtitle track
+copied) to 7.7 and 6.8 MB, same length, no visible difference; the
+re-encodes are in =media/videos/raft/1080p60/moodle/=, the originals are
+unchanged.
 Code: =raft.py=, shared building blocks: =../../templates/videos/dsscene.py=.
 Captions are English (as the slides) and become subtitles (=.srt=, burned in by
 =../../templates/videos/add_subtitles.sh=).

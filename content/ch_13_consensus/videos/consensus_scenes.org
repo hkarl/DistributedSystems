@@ -4,7 +4,9 @@ Status (2026-12-11): final. Scenes 2, 3, 4 approved at 480p, rendered at
 1080p60 with subtitles (FloodSet 47.0 s, TmrIndistinguishable 99.2 s,
 PhaseKing 106.3 s). In Moodle: new subsection "Kapitel 13, Consensus"
 (section 36, before Kapitel 80), cmids 43997-43999, sizes verified. The six
-Raft videos of =raft_scenes.org= are not in Moodle yet. Code: =consensus.py=.
+Raft videos of =raft_scenes.org= are in the same subsection
+(MSC versions, cmids 44001-44006), between FloodSet and the Byzantine scenes;
+the Byzantine cmids were moved behind them. Code: =consensus.py=.
 
 Decisions (2026-12-11):
 - Scene 1 (TwoArmy): dropped.
