@@ -133,3 +133,7 @@ dirfigures:
 	mkdir figures
 	cd figures ; ln -s ../../ch_00/figures/Makefile
 
+# if biber runs crazy:
+biberclean:
+	rm -rf `biber --cache`
+
