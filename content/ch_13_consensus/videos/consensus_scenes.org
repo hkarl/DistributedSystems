@@ -1,0 +1,144 @@
+#+TITLE: Scene plan: consensus basics and Byzantine agreement videos (ch_13)
+
+Status (2026-12-11): scenes 2, 3, 4 built at 480p (FloodSet 47 s,
+TmrIndistinguishable 99 s, PhaseKing 106 s), in review. Code: =consensus.py=.
+
+Decisions (2026-12-11):
+- Scene 1 (TwoArmy): dropped.
+- Scene 2 (FloodSet): build as planned; the overlap with homework 1,
+  task 2(b) is acceptable.
+- Scene 3 (TmrIndistinguishable): one video.
+- Scene 4 (PhaseKing): the slide example plus a second run in which the
+  traitor is the first king (the honest second king fixes it).
+- Scene 5 (RaftTwoLeaders): dropped.
+
+The Raft scenes are in =raft_scenes.org= (six videos, in Moodle); the Raft
+leader election videos are in ch_09. This plan covers the rest of the
+chapter: the consensus model, FloodSet, Byzantine agreement, and one more
+Raft corner (membership change). Paxos is a COMMENT section of the slides
+(not exported): no videos.
+
+Numbers come from a small model (TMR views per case, phase-king rounds,
+FloodSet rounds, Raft configurations); the scenes will assert them. Code
+would go to =consensus.py= (scenes 1–4) and =raft.py= (scene 5, reusing
+its cluster and log layout). Shared building blocks:
+=../../templates/videos/dsscene.py=, =../../ch_09_msqQueuing/videos/graphscene.py=
+(nodes, boxes, messages on edges). Captions English, as subtitles.
+
+* Scene 1: =TwoArmy= (slide "Intuition: Two-army problem")
+Statement: with lossy messengers, no finite exchange makes both sides
+sure: the last message can always be lost, and its sender cannot tell.
+- Two hill camps L and R, a valley in between; a messenger walks across
+  and may be caught (red cross).
+- L sends "attack at 6"; R acks; L acks the ack; … Each time: "the
+  sender of the last message does not know whether it arrived, so the
+  protocol must work without it": strip the last message, 4 → 3 → 2 → 1
+  → 0 messages, and with 0 messages R knows nothing.
+- End: this is about agreeing *for sure* in a lossy network; consensus
+  below assumes reliable channels and asks what node failures do.
+- About 50 s.
+
+* Scene 2: =FloodSet= (slides "FloodSet algorithm" (both))
+Statement: with crash failures and synchronous rounds, f + 1 rounds of
+flooding give one clean round, after which all W sets are equal.
+- n = 4, f = 1, proposals 0, 1, 1, 1; each node shows its W set.
+- Round 1, P1 (proposal 0) crashes while sending: only P2 gets {0}.
+  After round 1: W = {0, 1} at P2, {1} at P3 and P4.
+- Round 2 (clean): P2 floods {0, 1}; all three survivors have {0, 1}
+  and decide the default 0. Messages: round 1 has 1 (P1, cut short) +
+  3 · 3 = 10, round 2 has 3 · 3 = 9, 19 in all (the model will count
+  them).
+- Homework 1, task 2(b) asks for a 3-process run where deciding after one
+  round goes wrong: this run shows exactly that idea (P3, P4 would decide
+  1, P2 the default 0). See open choices.
+- About 50 s.
+
+* Scene 3: =TmrIndistinguishable= (slides "TMR example", "Normal run", "C is faulty", "A is faulty", "B is faulty", "Taking stock: Decisions", "Taking stock: Distinguishable", "n=3, f=1 does not solve Byzantine Agreement")
+Statement: with 3 nodes and 1 traitor, A cannot tell "C faulty" from
+"B faulty", C cannot tell "A faulty" from "B faulty"; validity forces
+A to 1 and C to 0, agreement forces them equal: contradiction.
+- The triangle of =figures/byzantine.tex=, with the same values: round 1
+  values on the edges, round 2 relays "C: 1" etc.; the faulty node with
+  a skull, its lies in red.
+- Four runs: normal (1, 0, 1), C faulty (1, 1, 0), A faulty (x, 0, 0),
+  B faulty (1, x, 0). Model check: A's view (own value, round 1, round 2)
+  is the same in "C faulty" and "B faulty"; C's view is the same in "A
+  faulty" and "B faulty"; all three faulty cases even have the same
+  round 2 messages.
+- Then side by side: A's view in two cases with = between the rows (as
+  the compare table of ch_12 scene 5), then C's.
+- Replaces 9 figure pages and two tables of thumbnails.
+- About 90 s.
+
+* Scene 4: =PhaseKing= (slides "Synchronous Byzantine agreement algorithm", "Algorithm pseudocode" (both), "Example: n=5, f=1, 2(1+1) rounds (odd and even), 2nd node is traitor")
+Statement: each round, everybody broadcasts its preference; a strong
+majority (more than n/2 + f = 3.5) is kept, otherwise the king's value is
+taken. One round has an honest king, and after it all honest nodes agree.
+- The slide example: votes 7, #, 3, 3, 2; node 2 is the traitor.
+- 1a: preference vectors 77332, 72332, 73332, 72332 (the traitor sends
+  7, 2, 3, 2); majorities 7, 3, 3, 3 with multiplicities 2, 2, 3, 2:
+  none above 3.5.
+- 1b: king 1 (honest) sends 7: all take 7.
+- 2a: the traitor sends 2, 5, 3, 3; all others say 7: multiplicity 4 >
+  3.5, so everybody keeps 7.
+- 2b: king 2 is the traitor and sends 1, 2, 3, 4: ignored, multiplicity
+  was strong enough. Decision 7 everywhere. Model reproduces every row of
+  the slide table.
+- Layout: five nodes in a row, a preference vector under each, a
+  "majority / multiplicity" line, the king with a crown.
+- About 80 s.
+
+* Scene 5: =RaftTwoLeaders= (slides "Membership changes", "Membership change: Problematic example")
+Statement: switching from C_old = {S1, S2, S3} to C_new = {S1 … S5}
+server by server allows two leaders in one term; joint consensus (a
+majority of both) prevents it.
+- S1, S2 still in C_old: S1 wins with 2 of 3. S3, S4, S5 already in
+  C_new: S5 wins with 3 of 5. Two leaders in the same term.
+- Then with C_old,new: S5 has 3 of 5 in C_new but only S3 of C_old (1 of
+  3): not elected. S1 has 2 of 3 in C_old but only 2 of 5 in C_new: not
+  elected either, until one candidate gets both majorities.
+- Reuses the cluster layout of =raft.py=.
+- About 60 s.
+
+* Decisions taken while building
+- FloodSet: TxScene layout (process lines, W panels at the right). P1
+  crashes while sending in round 1, only P2 gets its 0. A "would decide"
+  step after round 1 shows the disagreement (P2 0, P3/P4 1); round 2 has no
+  crash and all survivors decide the default 0. 19 messages = 1 + 9 + 9.
+- TmrIndistinguishable: triangle A, B, C as in =figures/byzantine.tex=, with
+  the values of the figure. Round-2 labels read "C: 1" for "C told me 1";
+  lies in red. Instead of the slide tables, two side-by-side comparisons
+  (A in "C faulty" vs. "B faulty", C in "A faulty" vs. "B faulty"), each
+  row marked "=", then the conclusion: A decides 1, C decides 0.
+- PhaseKing: a table, not a graph: one column per node, rows
+  "preferences", "majority", "king says"; digits fly into the cells,
+  traitor digits red. The model reproduces the slide table; the "?" is 3.
+- PhaseKing run 2: votes 2:7, 3:3, 4:3, 5:2, node 1 is traitor and king of
+  round 1. After round 1 the honest nodes disagree (7, 3, 2, 3); the
+  honest king 2 sends 3 in round 2; all decide 3.
+- Captions never contain braces (the subtitle tool drops them): "0 and 1"
+  instead of "{0, 1}".
+
+* Not planned
+- FLP: the slides give the statement and an interpretation, no run to
+  animate.
+- "Nodes fail, all messages arrive in bounded time": covered by scene 2.
+- Paxos: COMMENT section, not exported.
+
+* Open choices
+- None (all decided 2026-12-11).
+
+* Priority (proposal)
+3, 4, 2 (1 and 5 dropped).
+
+* Things noticed in the slides (not changed)
+- "Example: n=5, f=1, …": in row 1a node 4 the traitor's value is "?", but
+  multiplicity 3 and the vector 73372 in row 1b imply it was 3.
+- "Algorithm pseudocode": kings are =k in range(f+1)=, i.e. 0-based ids;
+  the example numbers nodes from 1 and uses kings 1 and 2.
+- "Consensus with Byzantine Processes" (section "Feasible cases") repeats
+  "Formally" and "Remarks" of the Byzantine agreement section almost word
+  for word.
+- "Practical Byzantine Agreement": typos "memberhship", "probabilisitic".
+- "Membership change: Problematic example" comes after "Raft conclusion";
+  it belongs after "Membership changes".

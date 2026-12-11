@@ -103,8 +103,10 @@ Cross-chapter dependencies:
 8. =Cuts= – "Cut without messages" … "An implausible cut"
 9. =ChandyLamport= – "Distributed snapshot algorithm: Idea" … "Example run: Step 12"
 
-* ch_13 Consensus: Raft (=raft.py=)
+* ch_13 Consensus (=consensus.py=, =raft.py=)
 
+0. =FloodSet= – "FloodSet algorithm" (both), before the Raft part
+   (=consensus.py=, plan =consensus_scenes.org=)
 1. =LogReplication= (+ MSC) – "Basic operation for log replication", "Committing on followers"
 2. =LogRepair= (+ MSC) – "Problem: Leader crash" and the following slides
 3. =RestrictedElection= (+ MSC) – "Restricted leader election"
@@ -114,6 +116,10 @@ Cross-chapter dependencies:
 6. =Partition= (+ MSC) – "Network partition", "Healing network partition"
    (section "Other mechanisms", after the safety part; the scene plan
    numbers it 3, the slides put it last)
+7. =TmrIndistinguishable= – "TMR example" through "n=3, f=1 does not solve
+   Byzantine Agreement" (=consensus.py=)
+8. =PhaseKing= – "Synchronous Byzantine agreement algorithm", "Algorithm
+   pseudocode", "Example: n=5, f=1, ..." (=consensus.py=)
 
 * ch_80 Docker and Kubernetes (=layers.py=, =k8s.py=)
 
