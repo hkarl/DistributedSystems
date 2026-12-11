@@ -1,9 +1,11 @@
-#+TITLE: Scene plan: multicast ordering and logical time videos (ch_07) – draft
+#+TITLE: Scene plan: multicast ordering and logical time videos (ch_07)
 
-Status (2026-12-10): all scenes built at 480p (11 videos: the 10 planned
-scenes plus =CbcastDeliveryMSC=), with subtitles; =check_videos.py= clean.
-Waiting for the first review round. No 1080p yet. Order below = order in the
-chapter; priority see the end.
+Status (2026-12-11): final. All 11 videos (the 10 planned scenes plus
+=CbcastDeliveryMSC=) signed off after review round 1, rendered at 1080p60
+with subtitles; =check_videos.py= clean, lengths match the 480p versions.
+Uploaded to Moodle (Videos, subsection "Kapitel 7, Group communication"),
+with =CbcastDeliveryMSC= instead of =CbcastDelivery=. Order below = order in
+the chapter.
 
 Code would go to =mcast.py= (scenes 1–3, 7, with 1b, 2b, 7b) and =clocks.py=
 (scenes 4–6), shared building blocks from =../../templates/videos/dsscene.py=

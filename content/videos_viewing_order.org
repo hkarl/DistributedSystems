@@ -45,8 +45,6 @@ Cross-chapter dependencies:
 
 * ch_07 Group communication (=mcast.py=, =clocks.py=)
 
-Status: 480p review versions (=480p15/=), not yet finalized at 1080p.
-
 1. =FifoHoldback= – "Idea: Multicast protocol", "Holdback", "Implementing FIFO"
 2. =AckImplosion= – "Fancy techniques"
 3. =TotalOrderSequencer= – "Total order", "Usage: State machine replication",
