@@ -80,6 +80,17 @@ Cross-chapter dependencies:
 8. =NewTermWithoutCrash= – "Dealing with conflicts"
 9. =EchoElection= – "Spanning Tree" … "Result"
 
+* ch_11 Consistency and replication (=storage.py=, =replication.py=)
+
+1. =LinearizableNotStrict= – "Linearizability" … "Example"
+2. =SequentialOrders= – "Sequential consistency, example", "Causal consistency: Example" … "FIFO consistency: Example"
+3. =PrintInterleavings= – "Sequential consistency, example 2"
+4. =PrimaryBackupWrite= – "Remote-write with blocking write", "Remote-write with non-blocking write"
+5. =ReplicatedInvocations= – "Active replication with replicated objects?" … "Replicated objects with coordinator example"
+6. =QuorumVersions= – "Update rule" … "Write at more than  half replicas?", "Quorum-based protocols", "Quorum examples"
+7. =SessionTokens= – "From eventual to client-centric consistency" … "Implementation by vector clocks"
+8. =GCounterGossip= – "State-based CRDTs", "Examples for CRDTs"
+
 * ch_13 Consensus: Raft (=raft.py=)
 
 1. =LogReplication= (+ MSC) – "Basic operation for log replication", "Committing on followers"

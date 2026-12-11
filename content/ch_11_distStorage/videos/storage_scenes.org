@@ -1,11 +1,12 @@
 #+TITLE: Scene plan: consistency models and replication protocols videos (ch_11) – draft
 
-Status (2026-12-11): ideas only, nothing built yet. Numbers below come from
-a small model (consistency checker by brute-force search over orders,
-message timings, quorum intersections, G-counter, session vectors); the
-same model will drive and assert the scenes.
+Status (2026-12-11): all eight videos built at 480p15 with subtitles, for
+review; check_videos: 0 errors, 0 warnings. Not yet at 1080p, not in Moodle.
+Numbers come from a small model (consistency checker by brute-force search
+over orders, message timings, quorum intersections, G-counter, session
+vectors) at the top of each module; the scenes assert them.
 
-Code would go to =storage.py= (scenes 1–3, consistency models) and
+Code goes to =storage.py= (scenes 1–3, consistency models) and
 =replication.py= (scenes 4–9, protocols), shared building blocks from =../../templates/videos/dsscene.py=
 (messages in flight, MSC, =play_in_sim=, =auto_subscripts=) and
 =../../ch_09_msqQueuing/videos/graphscene.py= (nodes, boxes, rows of
@@ -28,7 +29,22 @@ Decisions (2026-12-11): build all; scenes 6 and 7 become one video
   [0, 0, 1]; after the same gossip all replicas show 5 − 1 = 4.
 
 Decisions taken while building:
-- (filled in during phases 2–3)
+- Scene 1, part 2 uses a different run than first planned: the primary
+  acks at once, the update to the replica is slow, C2 reads at 6–8 after
+  the write ended at 4. Not linearizable, still sequentially consistent.
+- Scene 2 ends with a summary table of the five slide examples (sequential,
+  causal, FIFO: yes/no).
+- Scene 3: outputs shown as pairs per process (A, B, C); the 1 1 pairs turn
+  green; 00 00 00 struck through as impossible.
+- Scene 5: the coordinators are marked with a label; captions come before the
+  messages leave, so the messages do not stop (no stop-and-go).
+- Scenes 6 + 7: subtitles say "read quorum 3, write quorum 9" etc.; the
+  screen shows N_W, N_R with subscripts.
+- Scene 9: naive "add" gives A = 9, B = 14, C = 6 (merged states counted
+  again); "max" gives 3 everywhere.
+- Layout round after the first render: all scenes enlarged (diagrams and
+  fonts too small at 480p); spacetime.py got a tag_size attribute (arrow
+  labels), default 13 as before.
 
 * Common layout (proposal)
 - Processes / clients as vertical MSC lines, replicas as database boxes

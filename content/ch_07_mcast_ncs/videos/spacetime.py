@@ -40,6 +40,7 @@ class SpaceTimeScene(MessageScene):
     panel_x = 2.75                  # left edge of the state panels
     msg_time = 1.0
     msg_size = 15
+    tag_size = 13                   # static labels left on arrows (tag=...)
     line_label = 24
     event_size = 15
 
@@ -94,7 +95,7 @@ class SpaceTimeScene(MessageScene):
         n = np.array([-d[1], d[0], 0])
         if n[1] < 0:
             n = -n
-        t = self.label(text, 13, color=color)
+        t = self.label(text, self.tag_size, color=color)
         pos = a + at * (b - a) + side * n * (0.08 + max(t.height, t.width * abs(n[0])) / 2 + 0.02)
         t.move_to(pos).set_opacity(0)
         t_show = rec["t0"] + at * (rec["t1"] - rec["t0"])
