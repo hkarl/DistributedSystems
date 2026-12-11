@@ -1,0 +1,244 @@
+#+TITLE: Scene plan: consistency models and replication protocols videos (ch_11) – draft
+
+Status (2026-12-11): ideas only, nothing built yet. Numbers below come from
+a small model (consistency checker by brute-force search over orders,
+message timings, quorum intersections, G-counter, session vectors); the
+same model will drive and assert the scenes.
+
+Code would go to =storage.py= (scenes 1–3, consistency models) and
+=replication.py= (scenes 4–9, protocols), shared building blocks from =../../templates/videos/dsscene.py=
+(messages in flight, MSC, =play_in_sim=, =auto_subscripts=) and
+=../../ch_09_msqQueuing/videos/graphscene.py= (nodes, boxes, rows of
+cells). Captions English, as subtitles.
+
+Decisions (2026-12-11): build all; scenes 6 and 7 become one video
+(=QuorumVersions=), so eight videos.
+- Scene 1: both parts, including the variant (read after the ack).
+- Scene 2: one video with all five figures.
+- Scene 4: also the Reader at S4: in the non-blocking case the writer has
+  its Ok at 4, the update reaches S4 at 5; a read at S4 at 4.5 returns the
+  old value (not linearizable).
+- Scenes 6 + 7: one video, N = 3 story first, then the 12-replica grid.
+- Scene 8: all four guarantees: after the mail part (monotonic reads, read
+  your writes) the slides' examples for monotonic writes (library W1, patch
+  W2: without the token B ends with the old library, x = 1 instead of 2)
+  and writes follow reads (forum post and reply: without the token B shows
+  the reply without the post). Length ≈ 120 s.
+- Scene 9: with the PN-counter: C un-likes once; P = [3, 2, 0], N =
+  [0, 0, 1]; after the same gossip all replicas show 5 − 1 = 4.
+
+Decisions taken while building:
+- (filled in during phases 2–3)
+
+* Common layout (proposal)
+- Processes / clients as vertical MSC lines, replicas as database boxes
+  above their line (as in the chapter's figures), each box shows the value
+  and, where it matters, the version number.
+- Right-hand panel: the "verdict" box per consistency model (strict,
+  linearizable, sequential, causal, FIFO) with a tick or a cross; it fills in
+  as the scene argues.
+- Colours: writes HPIORANGE, reads HPIBLUE, a violation HPIRED, a fix or a
+  quorum overlap HPIGREEN.
+- Notation as on the slides: =w(X,42)=, =r(X): 17=, =V(x)=1=, $N_R$, $N_W$.
+
+* Scene 1: =LinearizableNotStrict= (slides "Linearizability" … "Example")
+
+Statement: linearizability needs one order that respects real time only for
+operations that do not overlap; overlapping operations may go either way.
+
+- The slide's figure: C1, Primary, Replica, C2. Time levels from the figure:
+  C1 sends =w(x,1)= at 0, Primary commits at 2, C2's =r(x)= runs 4–6 at the
+  Replica and returns 0, the update reaches the Replica at 8, ack to C1 at 10.
+- Step 1: draw the two operations as intervals: W = [0, 10], R = [4, 6].
+- Step 2 (strict): the read starts after the commit at 2, so strict
+  consistency would need 1. It returns 0: not strict.
+- Step 3 (linearizable): the intervals overlap, so the order may be R, W.
+  The model finds exactly this order: R (returns 0), then W. Linearizable.
+- Step 4 (variant): C2 reads again at 11–13, after the ack, and still gets
+  0. Now W < R in real time; no legal order exists: not linearizable.
+  (Sequentially consistent would still be possible, since C2's operations
+  may be placed before C1's.)
+- Open choice: show the variant (step 4)? It makes the definition's "respects
+  real time" visible.
+- No MSC variant: the scene is an MSC already. Length ≈ 70 s.
+
+* Scene 2: =SequentialOrders= (slides "Sequential consistency, example", "Causal consistency: Example" … "FIFO consistency: Example")
+
+Statement: each model asks whether a suitable order exists, and they differ
+in which order: one for everybody, one per process with causal order kept,
+one per process with only each writer's own order kept.
+
+- The five MSCs of the slides (A, B, C, D; =w(X,42)=, =w(X,17)=,
+  =w(X,99)=), one after the other, in the same layout.
+- For each MSC: C's and D's reads give an order of the writes for C and D
+  (arrows between write boxes on the right); the verdict panel fills in.
+- Results from the model (brute force over all orders):
+
+  | Slide figure            | sequential | causal | FIFO |
+  |-------------------------+------------+--------+------|
+  | Sequentially consistent | yes        | yes    | yes  |
+  | Not sequ. consistent    | no         | yes    | yes  |
+  | Causally consistent     | no         | yes    | yes  |
+  | Not causally consistent | no         | no (C) | yes  |
+  | FIFO consistent         | no         | no (C) | yes  |
+
+- Why: in "not sequentially consistent", C sees 17 before 42, D sees 42
+  before 17: two orders, so not sequential; but the two writes are
+  concurrent, so causal allows it. In "not causally consistent", B read 42
+  before writing 17, so =w(X,42)= → =w(X,17)=, and C sees 17 first.
+- Open choice: one video (≈ 120 s) or two (sequential: the first two
+  figures; causal and FIFO: the last three)?
+- Point worth saying aloud: the slide's "not sequentially consistent"
+  example is causally consistent.
+
+* Scene 3: =PrintInterleavings= (slide "Sequential consistency, example 2")
+
+Statement: sequential consistency allows any interleaving, but forbids
+outputs that no interleaving produces.
+
+- The slide's program: A: =x = 1; print(y, z)=, B: =y = 1; print(x, z)=,
+  C: =z = 1; print(x, y)= (slide fixed 2026-12-11; it printed =y, z=).
+- Animate three interleavings one by one (statement cards moving into one
+  sequence, memory x, y, z updating, outputs appearing).
+- Then the count: 90 interleavings give 19 different outputs. Example of
+  an impossible output: =000000= (some write always comes before the last
+  print).
+- Length ≈ 70 s.
+
+* Scene 4: =PrimaryBackupWrite= (slides "Remote-write with blocking write", "Remote-write with non-blocking write")
+
+Statement: a non-blocking write lets the writer go on before its update has
+reached its own local copy, so it can read its own old value.
+
+- The slides' setup: Writer, S1 (writer's local copy), S2 (primary P), S3,
+  S4, Reader. One time unit per message; the primary puts one update on the
+  wire per time unit, in the order S3, S4, S1.
+- Blocking: write reaches S2 at 2; updates reach S3 at 3, S4 at 4, S1 at 5;
+  all ACKs back; Ok reaches the writer at 8. The writer reads at S1 at 9:
+  new value.
+- Non-blocking: Ok sent at once, reaches the writer at 4; updates reach S3
+  at 4, S4 at 5, S1 at 6. The writer reads at S1 at 5: old value. Its own
+  write is invisible: not sequentially consistent (the slide's hint "S1
+  reads after its own write").
+- Open choice: also show the Reader at S4 reading the old value after the
+  writer's Ok (not linearizable, but still sequentially consistent)?
+- Length ≈ 80 s.
+
+* Scene 5: =ReplicatedInvocations= (slides "Active replication with replicated objects?" … "Replicated objects with coordinator example")
+
+Statement: if every replica of an object makes its own calls, every call is
+repeated; coordinators send each call once.
+
+- The slide's setup: o at S1 (not replicated), p at S1, S2, S3 (coordinator
+  S2), q at S3, S4 (coordinator S4). Caller calls =o.m1()=, which calls
+  =p.m2()=, which calls =q.m3()=.
+- Naive: all three p replicas call =q.m3()= on both q replicas: 6 calls,
+  each q replica executes m3 three times; 6 replies from q, 3 from p; 18
+  messages in all.
+- With coordinators: only S2 sends =q.m3()=: 2 calls, each q replica
+  executes it once; S4 sends 3 replies to the p replicas, S2 one reply to o;
+  9 messages.
+- Counter panel: messages, executions of m3 per q replica.
+- Length ≈ 70 s.
+
+* Scene 6: =QuorumVersions= (slides "Update rule" … "Write at more than  half replicas?")
+
+Statement: writing at a majority makes sure the next writer meets at least
+one replica with the newest version.
+
+- Part 1, the slide's "write once": Alice writes at S1 ("have V(x)=0"), Bob
+  at S2 ("have V(x)=0"): both create version 1 with different values: a
+  conflict nobody noticed.
+- Part 2, majority (N = 3): Alice writes at S1, S2 (both V=1). Bob asks S2,
+  S3: S3 says Ok for V=0, S2 answers "V(x)=1". Bob rewrites with "have
+  V(x)=1": S2, S3 get V=2. Final versions S1 = 1, S2 = 2, S3 = 2.
+- Open choice: merge with scene 7 into one video?
+- Length ≈ 70 s.
+
+* Scene 7: =QuorumGrid= (slides "Quorum-based protocols", "Quorum examples")
+
+Statement: $N_R + N_W > N$ makes every read meet the last write, $N_W > N/2$
+makes every two writes meet.
+
+- The slide's 12 replicas A–L in a 3 × 4 grid, read quorum red, write
+  quorum blue (as in the figure).
+- $N_W = 6$: two writes with disjoint quorums A–F and G–L both make version
+  1: write-write conflict (violates $N_W > N/2$).
+- $N_R = 3$, $N_W = 9$ ("Failed quorum"): write at B, C, D, F, G, H, J, K, L;
+  read at A, E, I sees only old versions (3 + 9 = 12, not > 12).
+- $N_R = 3$, $N_W = 10$: write at C, D, E–L, read at A, B, C: they share C,
+  the read returns the newest version.
+- $N_R = 1$, $N_W = 12$ (ROWA): any single replica will do for reading.
+- Length ≈ 80 s.
+
+* Scene 8: =SessionTokens= (slides "From eventual to client-centric consistency" … "Implementation by vector clocks")
+
+Statement: a client that carries what it has seen makes every replica it
+visits at least as new; other clients get no such promise.
+
+- Two replicas A and B, a mail client roaming between them (the slide's
+  50/48 example). Each replica shows its applied vector (entries from A's
+  log, from B's log); the client shows its read set and write set.
+- Read at A: 50 messages, read set [50, 0].
+- Move to B, which has [48, 0]: without the token it would answer 48
+  (monotonic reads violated). With the token: B fetches the 2 missing
+  entries, answers 50.
+- Delete one message at B: 49, write set [0, 1].
+- Move to A ([50, 0]): without the token it would answer 50 (read your
+  writes violated). With the token: A fetches B's entry, answers 49.
+- Open choice: also monotonic writes and writes follow reads (the slides'
+  other two figures), or keep to the two guarantees of "session
+  consistency" (slide "Session guarantees in practice")?
+- Length ≈ 90 s.
+
+* Scene 9: =GCounterGossip= (slides "State-based CRDTs", "Examples for CRDTs")
+
+Statement: a merge that is commutative, associative and idempotent makes
+replicas converge, whatever order and however often states are exchanged.
+
+- Three replicas A, B, C of a "likes" counter. Each keeps a vector
+  (one entry per replica); value = sum.
+- Increments: A +3, B +2, C +1 (values 3, 2, 1).
+- Gossip A→B (B: [3, 2, 0] = 5), B→C (C: [3, 2, 1] = 6), A→B again
+  (duplicate, nothing changes), C→A (A = 6), C→B (B = 6): all at 6.
+- Contrast on the same gossip with a plain integer: merge "add" gives
+  A = 9, B = 14, C = 6 (states merged before are counted again); merge "max" gives 3, 3, 3
+  (concurrent increments lost).
+- Open choice: add the PN-counter (decrements as a second G-counter)?
+- Length ≈ 80 s.
+
+* Smaller candidates
+- =NonCommutativeUpdates= (slide "Consistency challenge: Non-commutative
+  updates"): x = 100, Alice adds 10, Bob doubles; Storage 1 applies A then B
+  (220), Storage 2 B then A (210). A 30-second opener.
+- =PushPullLease= (slides "Pull vs. push update propagation protocols", "Pull
+  vs. push: Issues"): one server, three caches, the same reads and writes
+  under push, poll and leases; messages and staleness counted.
+- =EtcdRevisions= (slides "etcd data model", "MSC for etcd usage"):
+  revision, version and mod revision through a few puts on two keys; two
+  clients racing a compare-and-swap via =txn=.
+- =LocalWriteMigrate= (slides "Local-write protocol without backup, example",
+  "Local-write protocol with backup, example"): the primary moves to the
+  writer.
+
+* Priority (proposal)
+2, 8, 9, 6+7, 1, 4, 5, 3. Scene 2 explains five static figures at once;
+scenes 8 and 9 cover the part of the chapter with the fewest pictures.
+
+* Things noticed in the slides while planning
+All fixed on 2026-12-11 (ch_11_distStorage.org, figures/quorum.tex):
+- "Sequential consistency, example 2": process C printed =y, z=, but z is
+  its own write, always 1. Now =x, y= as in the textbook (14 → 19 possible
+  outputs).
+- quorum.pdf page 3 ("Write at more than  half replicas?"): the second
+  writer's two arrows both went to S2, none to S3, yet S3 answered "Ok".
+  Now one arrow each to S2 and S3.
+- "Example" (linearizability): "etcd mandates reading at primary" was too
+  strong. Now: serializable reads in etcd may be served locally and be
+  stale; a linearizable read is first confirmed with the leader (ReadIndex),
+  even when a follower serves it.
+- "Primary, no replication": said only "not strict, sequential and weaker".
+  Now also "linearizable: yes".
+- The PINGO on push versus pull server state moved from "So far: Write
+  everywhere" to the end of "Pull vs. push update propagation protocols"
+  (before the table that answers it).
