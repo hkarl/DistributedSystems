@@ -1,7 +1,11 @@
 #+TITLE: Scene plan: CAP, NoSQL and DNS videos (ch_14)
 
-Status (2026-12-11): scenes 1, 2, 3 built at 480p (CapPartition 64 s,
-RumourSpreading 68 s, ShardingStrategies 53 s), in review. Code: =nosql.py=.
+Status (2026-12-13): scenes 1, 2, 3 final. 1080p60 with subtitles
+(CapPartition 63.6 s, RumourSpreading 68.0 s, ShardingStrategies 52.6 s;
+check_videos 0/0). In Moodle: subsection "Kapitel 14, NoSQL" (section 37,
+id 16450, before Kapitel 80), cmids 44013-44015, h6 headings = on-screen
+titles, served sizes equal local sizes. Scenes 4-6 deferred. Code:
+=nosql.py=.
 
 Decisions (2026-12-11):
 - Scene 1 (CapPartition): one video, CP and AP answers both in it.
