@@ -1,0 +1,149 @@
+#+TITLE: Scene plan: CAP, NoSQL and DNS videos (ch_14)
+
+Status (2026-12-11): scenes 1, 2, 3 built at 480p (CapPartition 64 s,
+RumourSpreading 68 s, ShardingStrategies 53 s), in review. Code: =nosql.py=.
+
+Decisions (2026-12-11):
+- Scene 1 (CapPartition): one video, CP and AP answers both in it.
+- Scene 2 (RumourSpreading): push, then push-pull.
+- Scenes 4-6 (DynamoQuorum, DynamoVersions, DnsResolution): left out for
+  now.
+
+Exported part of the chapter: "CAP and friends", "NoSql" (overview,
+sharding, types, directory services/DNS) and "Conclusions". The long Dynamo
+section, Redis/Riak/etcd and LDAP/Kerberos/AD are COMMENT or noexport: no
+videos for them (the two exported Dynamo slides are covered by scenes 4, 5).
+
+Numbers come from a small model (scratchpad =ch14/model.py=, to move into
+the scene module): gossip runs with a fixed seed, a hash with an even
+split, quorum and version bookkeeping. The scenes will assert them. Code
+would go to =nosql.py=. Building blocks: =../../templates/videos/dsscene.py=,
+=../../ch_09_msqQueuing/videos/graphscene.py= (nodes, boxes, messages on
+edges), =../../ch_07_mcast_ncs/videos/spacetime.py= (vector clocks, as in
+=VectorClocks=). Captions English, as subtitles.
+
+* Scene 1: =CapPartition= (slides "Distributed data store \textendash{} example no faults", "Distributed data store and network partitions?", "Partitioned example", "PACELC")
+The layout of =figures/cap.pdf=: S1, S2, S3, a writer at S1, reader 1 at S2,
+reader 2 at S3. All replicas hold x = 7.
+1. No fault: the writer sets x = 42 at S1; S1 forwards to S2 and S3; both
+   readers get 42.
+2. Partition: a red cut separates S3. The writer sets x = 99 at S1; S2 gets
+   it, S3 cannot. Reader 2 asks S3. Fork in the video:
+   - CP: S3 answers "error / try later": consistent, not available.
+   - AP: S3 answers 42: available, not consistent (reader 1 sees 99).
+3. The partition heals; S3 gets 99; both readers agree again.
+4. PACELC tail: no partition; the writer sets x = 5 and the copy for S3 is
+   slow. Reader 2 asks S3 before it arrives: answer 99 at once (latency) or
+   wait for the update and answer 5 (consistency). S3 waits.
+Point: the CAP choice only bites during a partition; PACELC names the
+everyday trade-off.
+
+* Scene 2: =RumourSpreading= (slides "Eventual consistency", "Rumour spreading")
+16 storage sites on a circle; site 0 has a new update. Push gossip: every
+informed site contacts one random other site per round (seed 0).
+- Informed after rounds 1..7: 2, 4, 7, 10, 13, 14, 16. 51 messages.
+- The last sites are slow to find: most contacts go to sites that already
+  know (counter of "useless" contacts per round).
+- Average over 2000 runs: 7.4 rounds; the rule of thumb log2 N + ln N =
+  6.8.
+- Push-pull (every site also asks one random site each round), seed 0:
+  3, 6, 12, 16 informed, 4 rounds, 64 messages.
+Point: no coordinator, every site converges, in O(log N) rounds:
+eventual consistency at work. (The slide's differential equations stay
+bonus; the video only shows the S-curve of informed sites.)
+
+* Scene 3: =ShardingStrategies= (slides "Distributing data", "Replication vs. sharding", "Sharding strategies")
+Order ids 101..112 on servers S1, S2, S3 (the cylinders of =figures/nosql.pdf=).
+- First, replication vs. sharding in one line each (figure pages 1-4).
+- Key ranges: S1 = 101..104, S2 = 105..108, S3 = 109..112.
+  - Range query 103..106 asks only S1 and S2.
+  - New orders 113..116 all land on S3: hot spot.
+- Hash of key (a fixed hash, 4/4/4 split):
+  S1 = 103, 107, 109, 111; S2 = 102, 105, 110, 112; S3 = 101, 104, 106, 108.
+  - The same range query asks all three servers.
+  - New orders 113..116 go to S3, S2, S1, S3: load spreads.
+- Locality: one sentence, no animation.
+
+* Scene 4: =DynamoQuorum= (slides "Key-value: Dynamo", "Dynamo architecture")
+Consistent-hashing ring with eight nodes A..H (as in ch_06). Key "cart:17"
+hashes between A and B: preference list B, C, D. N = 3, R = 2, W = 2.
+1. put: coordinator B stores, sends to C and D; the ack of C arrives first:
+   W = 2 reached, the client gets "ok"; D acks later.
+2. get: B asks C and D, answers after 2 replies.
+3. D is down. put: B and C store; instead of D, E takes the write with a
+   hint "for D" (sloppy quorum). W = 2 still met.
+4. D comes back; E hands the value to D (hinted handoff) and drops its copy.
+Point: Dynamo stays writable when replicas fail; the price is that R + W > N
+no longer guarantees overlap (scene 5).
+
+* Scene 5: =DynamoVersions= (slides "Key-value: Dynamo", "Dynamo architecture")
+The shopping cart, with vector clocks over the coordinators Sx, Sy, Sz (the
+example of the Dynamo paper, figure 3):
+- D1 = {book}, [Sx:1]; D2 = {book, pen}, [Sx:2] (D2 supersedes D1).
+- Partition: via Sy the client adds a mug: D3 = [Sx:2, Sy:1]; via Sz another
+  session adds a lamp: D4 = [Sx:2, Sz:1]. D3 and D4 are concurrent.
+- A read returns both. The client merges: {book, pen, mug, lamp}, written
+  via Sx: D5 = [Sx:3, Sy:1, Sz:1], which supersedes both.
+- Tail: the union also brings back an item that one side had removed
+  (the "deleted item resurfaces" effect from the paper).
+
+* Scene 6: =DnsResolution= (slides "DNS query resolution", "Iterative vs. recursive name resolution" (both), "DNS as a distributed system – Some issues")
+Servers as in =figures/dns.pdf=: root, de, upb, eim; name www.eim.upb.de.
+1. Iterative: the resolver asks root, de, upb, eim in turn; each of the
+   first three answers with a referral. 8 messages, numbered (1)..(8) as in
+   the figure.
+2. Recursive: the query is passed down the chain and the answer comes back
+   the same way; also 8 messages, but the load sits on the servers.
+3. Practice: stub -> local resolver (recursive), resolver -> servers
+   (iterative). The resolver caches every answer with its TTL.
+4. A second lookup (mail.eim.upb.de): the resolver already knows the eim
+   server: 2 messages instead of 8.
+5. The admin changes the address at eim. The cached record stays valid
+   until its TTL runs out: the resolver hands out the old address
+   (flagged non-authoritative). Eventual consistency, bounded by the TTL.
+
+* Decisions taken while building
+- CapPartition: replicas as circles in the triangle of =figures/cap.pdf=,
+  clients as boxes; a red zigzag is the partition. CP and AP are shown one
+  after the other on the same state: first S3 refuses ("error: try later"),
+  then reader 2 asks again and S3 answers 42 while reader 1 gets 99. The
+  heal is one catch-up message S1 -> S3.
+- RumourSpreading: sites on a circle, a plot of informed sites per round on
+  the right; one counter line "round k: informed, contacts, wasted". Push
+  contacts orange (grey if the target already knew), pull contacts blue
+  (grey if the asked site did not know). Both curves stay on the plot
+  ("push", "push-pull"). The model counts one contact per pull (request
+  and answer together); the plan's 64 is contacts, not messages.
+- ShardingStrategies: three server columns with stacked order cells; the
+  move from ranges to hash is animated; new orders fly in from the client.
+  Locality stays a caption.
+
+* Not planned
+- CAP landscape, BASE, data models (column, document, graph), query
+  languages: lists and a triangle; nothing to animate.
+- Cassandra QUORUM reads/writes: the quorum argument is ch_11
+  =QuorumVersions=; scene 4 reuses it.
+- DNS resource records, name space, Dynamic DNS: tables and trees.
+
+* Open choices
+- Scene 5: the "deleted item resurfaces" tail (only if scene 5 is built).
+- Scene 6: caching and stale records in the same video or a separate clip
+  (only if scene 6 is built).
+
+* Priority (proposal)
+1, 6, 5, 2, 4, 3.
+
+* Things noticed in the slides (not changed)
+- "Key-value: Dynamo" links to the DynamoDB product. DynamoDB is a
+  different system (leader-based replication with Paxos, strongly
+  consistent reads on request); only the name and some ideas come from the
+  2007 Dynamo paper.
+- "Dynamo architecture": "R + W > N for strong consistency" does not hold
+  together with the sloppy quorum on the same slide: hinted writes can land
+  outside the preference list, so read and write quorums need not overlap.
+- "From SQL to NoSql" has a title and no content.
+- CAP PINGO: "Which property ... CANNOT simultaneously guarantee" asks for
+  one property, but the answers are pairs or all three.
+- "DNS as a distributed system – Some issues": "No detection scheme for
+  stale data" holds for caches; secondaries do learn of changes (SOA serial
+  check, NOTIFY, RFC 1996).

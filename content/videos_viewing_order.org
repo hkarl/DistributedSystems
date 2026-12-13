@@ -121,6 +121,14 @@ Cross-chapter dependencies:
 8. =PhaseKing= – "Synchronous Byzantine agreement algorithm", "Algorithm
    pseudocode", "Example: n=5, f=1, ..." (=consensus.py=)
 
+* ch_14 NoSQL and eventual consistency (=nosql.py=)
+1. =CapPartition= – "Distributed data store \textendash{} example no faults"
+   through "PACELC"
+2. =RumourSpreading= – "Eventual consistency", "Rumour spreading"
+3. =ShardingStrategies= – "Distributing data", "Replication vs. sharding",
+   "Sharding strategies"
+   (Dynamo and DNS scenes deferred, see =nosql_scenes.org=)
+
 * ch_80 Docker and Kubernetes (=layers.py=, =k8s.py=)
 
 1. =ImageLayers= – "Flexibly sharing, reusing files?", "Neat package: Docker", "Dockerfile example"
