@@ -52,7 +52,7 @@ of the same process)
 Allow procedure calls across address spaces 
 - Process in address space 1 can call procedure P running in a process
   with another address space 
-- Advantage: No need to reorganise interaction between disjunct
+- Advantage: No need to reorganise interaction between disjoint
   address spaces
 - Challenge: Binding procedure P at runtime to calling process
 
@@ -825,7 +825,7 @@ message HelloReply {
 
 * WebServices: A tale from the past
 
-*** One upon a time: Web services 
+*** Once upon a time: Web services 
 
 - Situation: Many interesting services offered in the WWW
   - Travel example: Web sites for flight booking, rental cars,
@@ -1317,20 +1317,6 @@ But:  No DELETE, PUT,  ... supported!
   - Ensures producers and consumers agree on event shape over time
 
 
-*** Example pattern: API Gateway 
-
-- Suppose your application comprises many microservices
-  - \dots with different APIs, strutcures, level of detail
-  - \dots servers different types of clients (e.g., desktop vs. mobile,
-    local vs. WAN)
-- Hard for clients to make calls to all relevant microservices
-- Idea: Hide your actual microservices behind a common facade: the *API
-  gateway service*
-  - Proxies calls to other MSes, composes results 
-- Compare https://microservices.io/patterns/apigateway.html
-
-
-
 *** Consequence
 - Full process flow is *implicit* -- emerges from all subscriptions together
 - Advantage: loose coupling, independent deployability
@@ -1429,11 +1415,25 @@ But:  No DELETE, PUT,  ... supported!
 
 *** Service registry, service router 
 
-#+caption: Putting a service router between microservices, assisted by a service registry (green: registration path, black: data paht)
+#+caption: Putting a service router between microservices, assisted by a service registry (green: registration path, black: data path)
 #+attr_latex: :width 0.95\textwidth :height 0.6\textheight :options keepaspectratio,page=4
 #+NAME: fig:service_router_registry
 [[./figures/orch_choreo.pdf]]
 
+
+
+
+*** Example pattern: API Gateway 
+
+- Suppose your application comprises many microservices
+  - \dots with different APIs, structures, level of detail
+  - \dots serves different types of clients (e.g., desktop vs. mobile,
+    local vs. WAN)
+- Hard for clients to make calls to all relevant microservices
+- Idea: Hide your actual microservices behind a common facade: the *API
+  gateway service*
+  - Proxies calls to other MSes, composes results 
+- Compare https://microservices.io/patterns/apigateway.html
 
 
 

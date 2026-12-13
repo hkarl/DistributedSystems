@@ -784,7 +784,7 @@ print("Received request: %s" % message)
   https://github.com/msgpack/msgpack/blob/master/spec.md 
 
 
-*** Example: msgbuf string  
+*** Example: msgpack string  
     :PROPERTIES:
     :BEAMER_opt: fragile
     :END:
@@ -810,7 +810,7 @@ str 16 stores a byte array whose length is upto (2^16)-1 bytes:
 +--------+--------+--------+========+
 \end{verbatim}
 
-*** Example: msgbuf array
+*** Example: msgpack array
     :PROPERTIES:
     :BEAMER_opt: fragile
     :END:
@@ -837,7 +837,7 @@ array 32 stores an array whose length is upto (2^32)-1 elements:
 +--------+--------+--------+--------+--------+~~~~~~~~~~~~~~~~~+
 \end{verbatim}
 
-*** Example: msgbuf map 
+*** Example: msgpack map 
     :PROPERTIES:
     :BEAMER_opt: fragile
     :END:
@@ -1095,7 +1095,7 @@ protoc addressbook.proto
 Produces ~adressbook_pb2.py~ 
 
 
-*** Use generate class to old data 
+*** Use generated class to hold data 
 
 #+BEGIN_SRC python 
 import addressbook_pb2
@@ -1132,7 +1132,7 @@ person.ParseFromString(f.read())
 
 
 
-*** Compare  msgpack vs. ProtocolBuffer
+*** Compare msgpack vs. ProtocolBuffer
     
 **** PINGO!                                                      :B_alertblock:
      :PROPERTIES:
@@ -1344,7 +1344,7 @@ When is server process/thread started?
   - Tying request to service: Typically via port number; no actual
     *service naming* scheme in Internet architecture as such 
 
-*** Execution structure: Server activation, example xinit.d 
+*** Execution structure: Server activation, example xinetd 
 
 Some features: 
 

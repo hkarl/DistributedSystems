@@ -1684,25 +1684,27 @@ Rules how to make sure both server and client are HTTP2-capable
 - Types: HEADER, DATA, SETTINGS, RST, GOAWAY, ...
 - HTTP frames:
 
-#+BEGIN_LaTeX 
+#+BEGIN_EXPORT latex
 \begin{adjustbox}{width=0.75\textwidth}
 \begin{varwidth}{\textwidth}
-#+END_LaTeX 
+#+END_EXPORT
 #+BEGIN_EXAMPLE
 0                   1                   2                   3
 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|         Length (16)           |   Type (8)    |   Flags (8)   |
+|                 Length (24)                   |
++---------------+---------------+---------------+
+|   Type (8)    |   Flags (8)   |
 +-+-------------+---------------+-------------------------------+
 |R|                 Stream Identifier (31)                      |
 +-+-------------------------------------------------------------+
 |                   Frame Payload (0...)                      ...
 +---------------------------------------------------------------+
 #+END_EXAMPLE
-#+BEGIN_LaTeX 
+#+BEGIN_EXPORT latex
 \end{varwidth}
 \end{adjustbox}
-#+END_LaTeX 
+#+END_EXPORT
 
 
 
@@ -2012,6 +2014,8 @@ Core aspect: Use received JSON in template
   - ~foo.com~ with other directory, pages: yes, as long as same port 
   - ~foo.com~ with other port or protocol: no!
   - other hosts: no! 
+- "No" usually means: the browser sends the request, but does not let
+  the script /read/ the response
 
 \pause
 
