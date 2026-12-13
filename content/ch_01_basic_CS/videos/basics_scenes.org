@@ -1,0 +1,130 @@
+#+TITLE: Scene plan: client/server basics videos (ch_01)
+
+Status (2026-12-13): final. The user approved all five scenes; 1080p60
+rendered with subtitles (0 errors, 0 warnings, lengths match 480p) and
+uploaded to Moodle, Videos section, subsection "Kapitel 1, Client/server
+basics" (section 38, id 16451; cmids 44017-44021, in slide order
+WireFormats, SyncAsyncRequest, ServerExecution, StatefulStateless,
+RetryDuplicates); file sizes verified. Code: =basics.py=. Lengths: RetryDuplicates 59 s,
+StatefulStateless 56 s, ServerExecution 49 s, WireFormats 54 s,
+SyncAsyncRequest 24 s. check_videos: 0 errors, 0 warnings.
+
+Review round 1 (2026-12-13):
+- ServerExecution: each request now shows its phases once a thread has
+  it: 5 ms computing, 30 ms waiting for the disk, 5 ms computing (40 ms
+  in all, so all response times stay). Legend with four states (waiting
+  for a thread, creating thread, computing, waiting for disk) at the top;
+  the counter shows threads in use and how many are computing. Rows and
+  fonts larger. The user approved this version (2026-12-13).
+
+Decisions taken while building:
+- Fonts enlarged after the first render (state 23, tags and messages 19).
+- StatefulStateless: the stateless requests are tagged "at 2 MB" / "at
+  3 MB" on the arrows (the full "read at 2 MB" collided with the reply
+  arrow); the captions keep the full wording. Crash and restart are a
+  separate step, with a reply after the restart.
+- ServerExecution ends with a summary table (mean response, threads) in
+  place of the empty time axis.
+- WireFormats: the byte rows start further left so the last msgpack cell
+  fits.
+
+Decisions (2026-12-13): the user asked for all chapter 1 videos without
+deciding the open choices; defaults taken:
+- Scene 1 is built here (first time the topic comes up); whether ch_03
+  =RpcFailures= repeats it stays open for ch_03.
+- Scene 2 includes the server crash part.
+- Scene 3 includes the thread creation cost (10 ms).
+- Scene 5 is built, kept short.
+
+Numbers come from a small model (scratchpad =ch01_03/model.py=, to move
+into the scene module); the scenes will assert them. Building blocks:
+=../../templates/videos/dsscene.py= (processes, messages, captions),
+=../../ch_07_mcast_ncs/videos/spacetime.py= (time lines),
+=../../ch_09_msqQueuing/videos/graphscene.py= (boxes, messages on edges).
+Captions English, as subtitles.
+
+* Scene 1: =RetryDuplicates= (slides "Recall: Simple request/reply protocol", "What if no reply received?", "Multiple copies of a request")
+Client and bank server on a space-time diagram. Accounts A = 500, B = 200.
+1. Request "transfer 100 from A to B" (message id 17); the server executes
+   (A = 400, B = 300); the reply is lost.
+2. Client timeout, resend id 17. A naive server executes again:
+   A = 300, B = 400. Money moved twice.
+3. Same run with a reply history: the server sees id 17 again, does not
+   execute, resends the stored reply "ok, A = 400".
+4. Tail: the next request (id 18) tells the server that the reply to 17
+   arrived; entry 17 can go. Idempotent operations (read balance) could
+   simply run again.
+Point: retries cure lost messages and create duplicates; message ids
+plus a reply history turn "at least once" into "at most once execution".
+(This is the PINGO on "Multiple copies of a request -- Actions".)
+
+* Scene 2: =StatefulStateless= (slides "Series of requests: Stateful/stateless servers", "Stateful/stateless: Examples")
+Client reads a file in 1 MB chunks c0..c4.
+1. Stateful server keeps the offset: "read next" gives c0, c1, c2. The
+   reply with c2 is lost; the retried "read next" returns c3, which the
+   client takes for c2. A chunk is silently skipped.
+2. Stateless server (NFS style): "read at 2 MB" can be repeated; the
+   retry returns c2 again.
+3. Server crash and restart: the stateful server has lost all offsets
+   (client starts over or fails); the stateless one goes on.
+Point: stateless requests are larger but idempotent and survive
+restarts; links scene 1 with the PINGO on the 10 MB file.
+
+* Scene 3: =ServerExecution= (slides "Execution structures of servers", "Execution structure: Server activation")
+Six requests arrive 10 ms apart; each takes 40 ms, mostly waiting for the
+disk. Server time line plus a response-time bar per request.
+- One after the other: response times 40, 70, 100, 130, 160, 190 ms
+  (mean 115 ms).
+- Thread per request (10 ms to create a thread): 50 ms each, up to 5
+  threads alive at once.
+- Pool of 2 threads: 40, 40, 60, 60, 80, 80 ms (mean 60 ms), never more
+  than 2 threads.
+Point: concurrency hides waiting; a pool bounds resources at the price
+of some queueing.
+
+* Scene 4: =WireFormats= (slides "Core idea: Put type information into message", "Example: msgpack string", "Example: msgpack map", "Option 2.2: Separate specification of types", "Compare msgpack vs. ProtocolBuffer")
+One record {"name": "Bob", "age": 42, "tags": ["a", "b"]}, three
+encodings, byte by byte, each byte coloured by its role:
+- JSON: 40 bytes of text.
+- msgpack: 25 bytes: 83 (map of 3), a4 "name", a3 "Bob", a3 "age", 2a,
+  a4 "tags", 92 (array of 2), a1 "a", a1 "b". Type and length travel in
+  the message; field names too.
+- Protocol Buffers with a .proto schema (name = 1, age = 2, tags = 3):
+  13 bytes: 0a 03 "Bob", 10 2a, 1a 01 "a", 1a 01 "b". Field numbers
+  instead of names; the receiver needs the schema to read it.
+Point: self-describing vs. schema-based wire formats; size and
+flexibility trade-off.
+
+* Scene 5: =SyncAsyncRequest= (slides "Behavior in time: Synchronous request", "Behavior in time: Asynchronous request")
+Weak candidate. The two figures =syncReq.pdf= and =asyncReq.pdf= as one
+animated time line: the client blocks for the round trip, vs. the client
+posts the request, does other work, and picks up the result later. Short
+(about 30 s); might also serve as the opening of scene 1.
+
+* Not planned
+- Blocking/non-blocking send and receive variants: text-like, the
+  combinations are homework.
+- Timing models (synchronous/asynchronous): abstract; failure detection
+  with timeouts is animated in ch_04.
+- Sockets, 0mq and Protocol Buffers code slides: code, not dynamics.
+- PRAM: noexport.
+
+* Open choices
+- Scene 1 overlaps with ch_03 "RPC request/reply: reply lost" (figure
+  =rpc_rrp.pdf=). Build it here (first time the topic comes up) and let
+  ch_03 focus on server crash and execution semantics, or the reverse?
+- Scene 2: include the server crash part, or only the lost reply?
+- Scene 3: include thread creation cost (10 ms), or keep it out for
+  simplicity?
+- Scene 5: build at all?
+
+* Priority (proposal)
+1, 4, 2, 3, 5.
+
+* Things noticed in the slides (not changed)
+- "Example: msgbuf string", "Example: msgbuf array", "Example: msgbuf
+  map": the format is msgpack, not "msgbuf".
+- "Execution structure: Server activation, example xinit.d": should be
+  xinetd (the slide before says =xinetd=).
+- "Use generate class to old data": "generated class to hold data".
+- "Compare msgpack vs. ProtocolBuffer": double space in the title.

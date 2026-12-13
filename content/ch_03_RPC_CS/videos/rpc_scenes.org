@@ -1,0 +1,131 @@
+#+TITLE: Scene plan: RPC, REST and microservices videos (ch_03)
+
+Status (2026-12-13): final. The user approved scenes 1, 2, 4, 5; scenes
+3 and 6 dropped (the user's answers below). 1080p60 rendered with
+subtitles (0 errors, 0 warnings, lengths match 480p) and uploaded to
+Moodle, Videos section, subsection "Kapitel 3, Remote procedure call"
+(section 40, id 16453; cmids 44030-44033, in slide order StubSkeleton,
+CopyRestore, AlternatingBit, ScaleOut); file sizes verified. Code: =rpc.py=.
+check_videos.py: 0 errors, 0 warnings. Lengths: StubSkeleton 39 s,
+CopyRestore 38 s, AlternatingBit 81 s, ScaleOut 55 s.
+
+Decisions taken while building:
+- StubSkeleton: four boxes in a row (caller, client stub | skeleton,
+  callee) in two machine frames; the JSON-RPC request and reply appear in
+  full below the boxes while the message travels.
+- CopyRestore: side by side, call by reference left (one cell, two
+  pointers), copy and restore right (caller cell a, callee cells x and y).
+- AlternatingBit: the three runs come from a small simulator in =rpc.py=
+  (timeout 2.5, travel 1; run 2: first P2 takes 4.5; run 3: first A0 takes
+  7.5, first P3 takes 5). Acks are named by SN (A0, A1) in all three runs,
+  as in the third figure; the first two figures name them A1, A2.
+  B's drops are marked "dropped" under its line.
+- ScaleOut: 100 requests/s offered; max throughput 10, 20, 100/s. The
+  discovery part shows registrations as dots travelling to the registry
+  and requests as dots spread by the router, instead of a fan of lines.
+
+Review round 1 (2026-12-13):
+- ScaleOut: the box in front of the ten instances is now labelled "load
+  balancer" instead of "router" (the user: it is not necessarily an IP
+  router); both captions say "load balancer". The slide's term "service
+  router" is not used in the video. Video 55 s.
+
+The numbers come from the models in =rpc.py=; the scenes assert them. Building blocks:
+=../../templates/videos/dsscene.py=, =../../ch_07_mcast_ncs/videos/spacetime.py=
+(MSC time lines), =../../ch_09_msqQueuing/videos/graphscene.py= (boxes,
+messages on edges). Captions English, as subtitles.
+
+* Scene 1: =StubSkeleton= (slides "Transparency by proxies", "RPC by proxy", "Marshalling")
+Caller, stub, network, skeleton, callee (layout of =figures/RPCproxy.pdf=).
+The call =add(3, 4)=:
+- the stub marshals it into {"jsonrpc": "2.0", "method": "add",
+  "params": [3, 4], "id": 1} (the JSON-RPC format of the addendum);
+- the skeleton unmarshals and calls the real =add=; the reply
+  {"jsonrpc": "2.0", "result": 7, "id": 1} travels back; the stub
+  returns 7 as if local.
+Point: stub and skeleton pretend to be the missing half of a local call.
+
+* Scene 2: =CopyRestore= (slides "Parameter passing  semantics", "Copy and restore: Equivalent semantics?")
+=int a = 42; f(&a, &a);= with =f= incrementing both parameters.
+- Call by reference: both point to the same cell, a = 44.
+- Copy and restore: two copies of 42 travel to the callee, each becomes
+  43, both are restored into a: a = 43.
+Point: copy-and-restore differs from call by reference under aliasing
+(the PINGO on that slide; show after it).
+
+* Scene 3: =RpcFailures= (slides "RPC execution semantics", "Source of failures", "RPC request/reply: request lost", "RPC request/reply: reply lost", "RPC request/reply: server crash", "RPC request/reply: key ingredients")
+Client and server as an MSC (the five pages of =figures/rpc_rrp.pdf=).
+- Request lost: timeout, resend, fine.
+- Reply lost: looks the same to the client; the server recomputes (only
+  if idempotent) or answers from its reply cache (sequence numbers).
+- Server crash after executing: restart; the retried request runs again
+  (at least once) or is refused (at most once).
+Point: timeouts, sequence numbers and reply caches give "at most once" or
+"at least once", never "exactly once".
+
+* Scene 4: =AlternatingBit= (slides "Detour: Acknowledgement protocol", "Benign scenarios", "Infeasible scenario", "Repair?")
+Sender A, receiver B, sequence numbers 0 and 1; messages are never lost,
+only delayed (the three MSCs of =figures/acks.pdf=).
+1. Normal operation; a delayed packet and its retransmission: B drops the
+   duplicate, all fine.
+2. The bad run: the first ACK A0 is delayed for a long time; A resends
+   P1, B drops it and acks again; P2 (SN 1) goes through. A sends P3
+   (SN 0), which is delayed. Now the *old* A0 arrives: A takes it as the
+   ACK for P3 and sends P4 (SN 1). B still expects SN 0 and drops P4 as
+   a duplicate of P2. B delivers P1, P2, P3; P4 is lost although no
+   message was lost.
+3. More sequence numbers only make the bad run longer.
+Point: with bounded sequence numbers and unbounded delay, reliable
+delivery is impossible (the theorem on "Repair?"). The figure leaves the
+cause (the stale A0) implicit; the video names it.
+
+* Scene 5: =ScaleOut= (slides "Scalability: up and out", "Discovering instances", "Service registry, service router")
+Chain of three microservices, 10 ms, 100 ms, 10 ms per request.
+- One instance each: 10 requests/s, the middle service is the
+  bottleneck (queue grows).
+- Scale up (twice as fast middle service): 20 requests/s.
+- Scale out to 10 instances behind a service router: 100 requests/s;
+  now all three stages are at capacity.
+- New instances register with the registry; the router learns them and
+  spreads the requests (green registration path, black data path, as in
+  =figures/orch_choreo.pdf= page 4).
+Point: scale out the bottleneck, and discovery becomes a problem of its
+own.
+
+* Scene 6: =CqrsReadModel= (slides "CQRS", "CQRS: An everyday example", "CQRS in microservices: The problem", "CQRS in microservices: A read model")
+Weak candidate. Commands go to the write model; events update a separate
+read model; queries hit the read model, briefly stale. Based on
+=figures/cqrs_readmodel.pdf=.
+
+* Not planned
+- Java RMI, zerorpc, gRPC, web services, SOAP: technologies, code.
+- REST constraints and URL patterns: text.
+- PUT vs. PATCH (addendum): possible later as a short clip on lost
+  updates with PUT.
+
+* Open choices
+- Scene 3 overlaps with ch_01 =RetryDuplicates= (lost reply, duplicate
+  detection). Build both, or only one (and which)?
+  - A: Skip this one 
+- Scene 4: show all three MSCs, or start with a short normal run and go
+  straight to the bad one?
+  - A: show all three 
+- Scene 6: build at all?
+  - A: No. 
+
+* Priority (proposal)
+4, 3, 5, 1, 2, 6.
+
+* Things noticed in the slides (not changed)
+- "Example pattern: API Gateway" sits between "Choreography: specifying
+  event routing" and "Consequence"; "Consequence" is about choreography
+  ("full process flow is implicit"), so the API gateway slide interrupts
+  the argument.
+  - A: Move the Gateway later. 
+- "One upon a time: Web services": "Once upon a time".
+  - A: fix it 
+- "Example pattern: API Gateway": "strutcures"; "Service registry,
+  service router" caption: "data paht".
+  - A: fix all such obvious typos 
+- "Paket and ACK delayed" (=figures/acks.tex=, third MSC title): "Packet".
+

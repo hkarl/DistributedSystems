@@ -16,6 +16,34 @@ Cross-chapter dependencies:
 - ch_07 =TotalOrderSequencer= mentions Raft (ch_13): there the leader decides
   the order. ch_07 =ViewSyncFlush= points ahead to the distributed snapshot (ch_12).
 
+* ch_01 Client/server basics (=basics.py=)
+
+1. =WireFormats= – "Core idea: Put type information into message", "Example: msgpack string",
+   "Example: msgpack map", "Option 2.2: Separate specification of types", "Compare msgpack vs. ProtocolBuffer"
+2. =SyncAsyncRequest= – "Behavior in time: Synchronous request", "Behavior in time: Asynchronous request"
+3. =ServerExecution= – "Execution structures of servers", "Execution structure: Server activation"
+4. =StatefulStateless= – "Series of requests: Stateful/stateless servers", "Stateful/stateless: Examples"
+5. =RetryDuplicates= – "Recall: Simple request/reply protocol", "What if no reply received?",
+   "Multiple copies of a request"
+
+* ch_02 Web-based client/server (=web.py=)
+
+1. =CookieSession= – "Applications in the WWW – State", "Applications in the WWW – Cookie"
+2. =EventLoop= – "First: Callbacks", "Event loop", "Simple callback example",
+   "Background: event loops and OS sockets"
+3. =HttpMultiplexing= – "Perceived HTTP 1.1 shortcomings", "HTTP/2"
+4. =Http2VsHttp3= – "HTTP/2", "HTTP/3"
+5. =PollingVsPush= – "The story so far: Browsers have initiative",
+   "Alternative: One connection to deal with updates", "WebSocket protocol", "WebSocket handshake"
+6. =CorsPreflight= – "Same-Origin Policy (SOP)", "Cross-Origin Resource Sharing (CORS)"
+
+* ch_03 Remote procedure call (=rpc.py=)
+
+1. =StubSkeleton= – "Transparency by proxies", "RPC by proxy", "Marshalling"
+2. =CopyRestore= – "Parameter passing  semantics", "Copy and restore: Equivalent semantics?"
+3. =AlternatingBit= – "Detour: Acknowledgement protocol", "Benign scenarios", "Infeasible scenario", "Repair?"
+4. =ScaleOut= – "Scalability: up and out", "Discovering instances", "Service registry, service router"
+
 * ch_04 Improving client/server (=lb.py=, =proxy.py=, =memcached.py=)
 
 1. =LBNaive= – "Naive LB approach"

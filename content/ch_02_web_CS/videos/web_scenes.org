@@ -1,0 +1,136 @@
+#+TITLE: Scene plan: web client/server videos (ch_02)
+
+Status (2026-12-13): final. The user approved all six videos (scenes
+1-5, scene 2 split into two); 1080p60 rendered with subtitles (0 errors,
+0 warnings, lengths match 480p) and uploaded to Moodle, Videos section,
+subsection "Kapitel 2, World-Wide Web as client/server example"
+(section 39, id 16452; cmids 44023-44028, in slide order CookieSession,
+EventLoop, HttpMultiplexing, Http2VsHttp3, PollingVsPush,
+CorsPreflight); file sizes verified. Code: =web.py=. check_videos.py:
+0 errors, 0 warnings. Lengths: EventLoop 73 s, HttpMultiplexing 65 s,
+Http2VsHttp3 38 s, PollingVsPush 52 s, CorsPreflight 43 s,
+CookieSession 26 s.
+
+Review round 1 (2026-12-13):
+- EventLoop: second sequence added after the first story. On a new
+  0-160 ms axis, onClick runs 80 ms; meanwhile onData (10 ms), onKey
+  (30 ms) and cb2 (50 ms) become ready and wait in the queue. The thread
+  takes them oldest first and runs each to its end: onData 80-110, onKey
+  110-130, cb2 130-140; waits 70, 80, 80 ms (FIFO model =fifo= in
+  =web.py=, asserted). Queue moves run while the clock advances. Video
+  now 73 s.
+
+Decisions taken while building:
+- Request/answer pairs (CORS, cookies) use one helper: request out, answer
+  back 2 s later, labels just right of each arrow at mid-height.
+- Http2VsHttp3: handshake as bars (TCP, TLS, QUIC) plus a loss diagram with
+  rows "packets arrive" and "browser gets" per protocol; packet 2 is lost,
+  HTTP/2 holds 3-6 until 70 ms, HTTP/3 delivers 3-6 at 20-50 ms.
+- PollingVsPush ends with a table (requests, empty answers, mean delay,
+  cost per message) instead of numbers next to each row.
+- CORS: the plain read first (request goes out, script does not get the
+  answer), then with Allow-Origin, then the preflight for DELETE.
+
+Decisions (2026-12-13, the user's answers under "Open choices"):
+- Scene 4 (CorsPreflight): built in full, although it gives away the
+  homework on the CORS slide.
+- Scene 2: a separate second video =Http2VsHttp3= makes the HTTP/3
+  differences clear: the shorter handshake (QUIC + TLS in one round trip
+  vs. TCP then TLS), and a lost packet that stalls all HTTP/2 streams but
+  only one QUIC stream.
+- Scene 3: long polling as a middle variant.
+- Scene 5 (CookieSession): built.
+
+Numbers come from a small model (scratchpad =ch01_03/model.py=, to move
+into the scene module); the scenes will assert them. Building blocks:
+=../../templates/videos/dsscene.py=, =../../ch_07_mcast_ncs/videos/spacetime.py=
+(time lines), =../../ch_09_msqQueuing/videos/graphscene.py= (boxes).
+Captions English, as subtitles.
+
+* Scene 1: =EventLoop= (slides "First: Callbacks", "Event loop", "Simple callback example", "Background: event loops and OS sockets")
+One JavaScript thread, an event queue, a call stack, and a time axis.
+1. t = 0: =setTimeout(cb1, 500)= and =fetch(url)= register events; the
+   main script ends, the loop waits (=epoll= on the socket, a timer).
+2. t = 120 ms: the fetch response arrives; its callback runs (short).
+3. t = 450 ms: a click; its handler computes for 200 ms.
+4. t = 500 ms: the timer is due, but the loop is busy; cb1 runs at
+   650 ms, 150 ms late.
+Point: callbacks run one at a time to completion; a long handler blocks
+everything (answers the PINGO on "Event loop").
+
+* Scene 2: =HttpMultiplexing= (slides "Perceived HTTP 1.1 shortcomings", "Original SPDY design ideas \cite{SPDYAnex74:online}, influenced HTTP/2", "HTTP/2", "HTTP/3")
+A page: HTML plus 6 resources; resource 1 takes the server 200 ms, the
+others 0. Round trip 50 ms, 10 ms transfer per resource, connection
+setup (TCP + TLS 1.3) 100 ms. HTML is in at 160 ms.
+- HTTP/1.1, one connection, one request at a time: 720 ms.
+- HTTP/1.1, pipelined: replies must come in order, the slow one blocks
+  the rest (head-of-line): 470 ms.
+- HTTP/1.1, 6 connections: 5 new handshakes; fast resources at 320 ms,
+  page at 420 ms.
+- HTTP/2, one connection, interleaved frames on streams: fast resources
+  by 260 ms, page at 420 ms, no extra handshakes.
+- Tail: one TCP segment lost: with HTTP/2 all streams wait for the
+  retransmission (TCP head-of-line); HTTP/3 over QUIC stalls only the
+  affected stream.
+Point: multiplexing removes HTTP-level head-of-line blocking; QUIC
+removes the transport-level one.
+
+* Scene 3: =PollingVsPush= (slides "The story so far: Browsers have initiative", "Alternative: One connection to deal with updates", "WebSocket protocol", "WebSocket handshake")
+Chat server, browser, 30 s. New messages at 3, 4, 11, 12.5, 24 s.
+- Polling every 5 s: 6 requests, 3 of them empty; delays 2, 1, 4, 2.5,
+  1 s (mean 2.1 s).
+- WebSocket: one HTTP request with =Upgrade: websocket=, answer
+  =101 Switching Protocols= (the accept value is the SHA-1 of the key
+  plus a fixed GUID, as on the slide); then 5 pushed frames, each about
+  25 ms after the message exists.
+Point: polling trades delay against wasted requests; a WebSocket keeps
+one connection open so the server can take the initiative.
+
+* Scene 4: =CorsPreflight= (slides "Same-Origin Policy (SOP)", "Cross-Origin Resource Sharing (CORS)")
+Browser with a script from foo.com, servers foo.com and bar.com.
+1. Same origin: the script fetches foo.com/data: fine.
+2. Simple cross-origin GET to bar.com: the request is sent, bar.com
+   answers without =Access-Control-Allow-Origin=; the browser hides the
+   response from the script.
+3. bar.com answers with =Access-Control-Allow-Origin: http://foo.com=:
+   the script gets the data.
+4. =DELETE= to bar.com: the browser first sends =OPTIONS= (preflight);
+   only after an allowing answer does the =DELETE= go out.
+Point: SOP is enforced by the browser on reading responses; CORS is the
+server's opt-in.
+
+* Scene 5: =CookieSession= (slides "Applications in the WWW – State", "Applications in the WWW – Cookie")
+Weak candidate. Login POST, =Set-Cookie: session=af3=, the browser
+returns the cookie on later requests; the server maps af3 to its session
+store. A second browser without the cookie gets the login page.
+
+* Not planned
+- HTTP basics, headers, web server and framework code: text and code.
+- Callback hell vs. promises: code transformation, better as slides.
+- HTTP/2 frame format: a static figure.
+
+* Open choices
+- Scene 4 gives away the homework on the CORS slide ("draw a sequence
+  diagram for a CORS handshake"). Build anyway, show only steps 1-3, or
+  leave out?
+  - A: Build anyway 
+- Scene 2: include the HTTP/3 tail, or stop at HTTP/2?
+  - A: Also include a version with HTTP/3 to make the differences clear 
+- Scene 3: add long polling as a middle variant?
+  - A:  Yes. 
+- Scene 5: build at all?
+  - A: Sure, build it. 
+
+* Priority (proposal)
+1, 2, 3, 4, 5.
+
+* Things noticed in the slides (not changed)
+- "HTTP/2" (frame layout): the figure shows "Length (16)". RFC 9113
+  (and RFC 7540) define a 24-bit length; the 16-bit field is from early
+  drafts.
+  - A: ok, fix it. 
+- "Same-Origin Policy (SOP)": reads as if the script may not *access*
+  other origins at all. The browser usually sends simple requests and
+  blocks the script from *reading* the response; worth one sub-bullet,
+  since CORS on the next slide builds on that.
+  - A: Yes, fix that on the slide 
