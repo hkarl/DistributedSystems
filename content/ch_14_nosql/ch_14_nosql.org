@@ -130,12 +130,12 @@ Sources: \cite{fox99:_harves_yield_scalab_toler_system}, \cite{brewer12:_cap} \h
      :BEAMER_env: alertblock
      :END:
 [[pingo://pingo.coactum.de/711130/6a3d140bb7fc6d00079cd9c0][Which property does the CAP theorem say you CANNOT simultaneously guarantee in a distributed data store?]]
-A) Available + Consistent   B) Available + Partition-tolerant   C) All three simultaneously   D) Consistent + Partition-tolerant
-*** Pacelec 
+A) Consistency and Availability   B) Availability and Partition-tolerance   C) All three: Consistency, Availability, and Partition-tolerance   D) Partition-tolerance and Consistency
+*** PACELC 
 
 A more detailed interpretation: 
 
-**** Pacelec \cite{abadi12:_consis_tradeof_moder_distr_datab_system_desig}                                              :B_theorem:
+**** PACELC \cite{abadi12:_consis_tradeof_moder_distr_datab_system_desig}                                              :B_theorem:
      :PROPERTIES:
      :BEAMER_env: theorem
      :END:
@@ -151,8 +151,8 @@ A more detailed interpretation:
      :PROPERTIES:
      :BEAMER_env: alertblock
      :END:
-[[pingo://pingo.coactum.de/711130/6a3d140bb7fc6d00079cd9c5][In the PACELEC framework, what trade-off exists when there is NO partition?]]
-A) Availability and Durability   B) Latency and Consistency   C) Throughput and Fault-tolerance   D) Sharding and Replication
+[[pingo://pingo.coactum.de/711130/6a3d140bb7fc6d00079cd9c5][In the PACELC framework, what trade-off exists when there is NO partition?]]
+A) Availability vs. Consistency   B) Latency vs. Consistency   C) Scalability vs. Durability   D) Throughput vs. Availability
 *** SQL/ACID  data bases? 
 
 - Conventional data bases: SQL as query language, ACID as transaction
@@ -207,7 +207,7 @@ One design choice: give up consistency!
      :BEAMER_env: alertblock
      :END:
 [[pingo://pingo.coactum.de/711130/6a3d140bb7fc6d00079cd9ca][What does BASE stand for in the context of NoSQL databases?]]
-A) Scalable   B) Synchronised   C) Soft state   D) Structured
+A) Basically Available, Structured, Eventually consistent   B) Basically Available, Soft state, Eventually consistent   C) Binary Available, Scalable, Eventually consistent   D) Broadly Available, Strict, Eventually consistent
 *** Eventual consistency 
 
 In absence of updates, state will converge and system become
@@ -347,8 +347,11 @@ A) Better horizontal scalability   B) Stronger ACID guarantees   C) Schema flexi
 *** Sharding strategies 
 
 - Key ranges
-  - Identify key field, use it to compute target server
-  - Compare consistent hashing
+  - Identify key field; each server holds a contiguous range of keys
+  - Range queries stay on few servers; risk of hot spots
+- Hash of key
+  - Hash key field to compute target server (e.g., consistent hashing)
+  - Even load, but range queries hit all servers
 - Locality
   - For geographically distributed servers, keep data local to origin 
 
@@ -481,7 +484,7 @@ A) Reads and writes continue without interruption   B) Writes are temporarily un
      :BEAMER_env: alertblock
      :END:
 [[pingo://pingo.coactum.de/711130/6a3d140bb7fc6d00079cd9de][Cassandra's CAP position by default is AP (Available + Partition-tolerant). Which consistency level forces strong consistency at the cost of availability?]]
-A) Write concern = 1   B) Read level ONE + Write level ONE   C) Read QUORUM + Write QUORUM (R + W > N)   D) ALL reads only
+A) ONE   B) QUORUM   C) ALL   D) LOCAL_ONE
 *** Graph databases
 
 - *Model*: nodes (entities) and edges (relationships), both with
@@ -498,18 +501,18 @@ A) Write concern = 1   B) Read level ONE + Write level ONE   C) Read QUORUM + Wr
 - *Examples*: Neo4j, Amazon Neptune, TigerGraph
 - *CAP*: typically CP (Neo4j: single-master + Raft replication;
   Neptune: multi-AZ with strong consistency)
-  
 
-** Directory services 
-\pause
-
+*** Data models: quiz
 
 **** PINGO!                                                       :B_alertblock:
      :PROPERTIES:
      :BEAMER_env: alertblock
      :END:
 [[pingo://pingo.coactum.de/711130/6a3d140bb7fc6d00079cd9cf][Which NoSQL data model uses nodes and edges as first-class citizens, enabling O(1) per-hop traversal?]]
-A) There are no indexes at all   B) Each node directly stores pointers to its neighbours, enabling O(1) per-hop traversal   C) The graph has no edges   D) Joins are computed via a global index
+A) Key-value store   B) Column-oriented store   C) Document store   D) Graph database
+  
+
+** Directory services 
 *** Special case: Directories 
 
 - Let's look at very specific data bases: directory services 
@@ -537,9 +540,9 @@ A) There are no indexes at all   B) Each node directly stores pointers to its ne
  - Addressing in the Internet uses 4 bytes (IPv4), commonly
    represented in dotted decimal notation 
    - Nice for machines, impractical for human beings
-   - Do you recognize (or could remember) 131.234.25.30 ? 
+   - Do you recognize (or could remember) 104.20.37.155 ? 
  - More convenient: Mnemonic names for communication peers
-   - E.g., www.uni-paderborn.de 
+   - E.g., www.hpi.de 
  - \acf{DNS} solves this need \cite{Mockapetris:1988:DDN:52325.52338}
    (plus lots of \ac{IETF} \acp{RFC}) 
 
@@ -638,10 +641,11 @@ A) There are no indexes at all   B) Each node directly stores pointers to its ne
 
 *** DNS query resolution
  Queries by an end system are sent to their pre-configured name server (obtained from configuration, DHCP,…) 
- - If possible, that name server answers query
- - If not, it will forward query to the “most suitable” name server in the zone hierarchy it is aware of
- - Continues recursively
- - Answer sent back through intermediate servers
+ - If possible (cache, own zone), that name server answers query
+ - If not, it resolves the name on behalf of the end system
+   (recursive service for the end system)
+ - It asks root, TLD, and authoritative servers in turn; each answers
+   with a referral to the next server (iterative)
  - Servers may cache replies (with limited time to live)
  - Practically: Have a look at ~nslookup~
 
@@ -658,10 +662,13 @@ A) There are no indexes at all   B) Each node directly stores pointers to its ne
 
 ****  Recursive resolution
 
-#+CAPTION: Recursive DNS resolution 
-#+ATTR_LaTeX: :width 0.9\linewidth :options page=3
+#+CAPTION: Recursive DNS resolution
+#+ATTR_LaTeX: :width 0.8\linewidth :options page=3
 #+NAME: fig:dns:recursive
 [[./figures/dns.pdf]]
+
+Possible per protocol, but root and TLD servers refuse recursion. In
+practice: recursive from end system to its resolver, iterative from there
 
 
 *** DNS as a distributed system – Some issues 
@@ -688,7 +695,7 @@ A) There are no indexes at all   B) Each node directly stores pointers to its ne
      :BEAMER_env: alertblock
      :END:
 [[pingo://pingo.coactum.de/711130/6a3d140bb7fc6d00079cd9ed][In DNS, what does the Time-To-Live (TTL) field of a resource record control?]]
-A) Merkle tree synchronisation   B) Time-To-Live (TTL) field in resource records   C) Gossip protocol   D) Vector clock expiry
+A) How long the DNS server waits before retrying a failed query   B) The maximum length of a domain name   C) How long a resolver may cache the record before considering it stale   D) The maximum number of recursive hops allowed in a query
 *** Dynamic DNS
  - Problem: More hosts than IP addresses; only temporarily assigned IP addresses 
    - How to find such hosts in DNS? Not possible to put a permanent
@@ -1067,7 +1074,7 @@ distributed system   https://github.com/etcd-io/etcd
   - ACID database semantics
 - NoSQL emphasizes  alternative models for distributed databases and
   their consistency models 
-  - Driven by key insight of CAP theorem / PACELEC interpretation
+  - Driven by key insight of CAP theorem / PACELC interpretation
   - Query language not the point 
 - Even systems like DNS can be seen as very specific design choices on
   that spectrum 

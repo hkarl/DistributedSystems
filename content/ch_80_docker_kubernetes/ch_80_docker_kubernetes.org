@@ -100,7 +100,8 @@ Middle ground?
 Puts all of that together
 - *Images*: distributable layered file systems; composition of layers is
   explicitly maintained and used to speed up, e.g., downloading
-- *Repository*: collection of useful images
+- *Registry*: stores and distributes images (e.g., Docker Hub); a
+  *repository* in it holds the versions (tags) of one image
 - *Container*: a running instance of an image (corresponds to process)
 - *Dockerfile*: describes how an image is constructed and how it
   should be run 
@@ -222,7 +223,7 @@ Standardize:
 - Describe how multiple containers belong together to form a useful
   application 
 - E.g., how to connect ports internally and to external users 
-- Example describes two services: web and app 
+- Example describes two services: web and redis 
 - Operate: ~docker compose up~       
   - Access localhost:8000
 
@@ -236,16 +237,16 @@ Standardize:
 
 #+begin_src sh
   services:
-  web:
-    build: .
-    ports:
-      - "8000:5000"
-    environment:
-      - REDIS_HOST=${REDIS_HOST}
-      - REDIS_PORT=${REDIS_PORT}
+    web:
+      build: .
+      ports:
+        - "8000:5000"
+      environment:
+        - REDIS_HOST=${REDIS_HOST}
+        - REDIS_PORT=${REDIS_PORT}
 
-  redis:
-    image: redis:alpine
+    redis:
+      image: redis:alpine
 #+end_src
 
 
@@ -359,7 +360,7 @@ Standardize:
 
 - There is no particular constraint
 
-- A cluster can have zero node (but then it won't be able to start any pods)
+- A cluster can have zero nodes (but then it won't be able to start any pods)
 
 - For testing and development, having a single node is fine
 
@@ -393,7 +394,7 @@ Standardize:
       -- turn it into a *service*; with entry in ~CoreDNS~
     - Expose either only cluster-internally (~ClusterIP~), externally
       (~NodePort~), or behind a ~LoadBalancer~
-    - Think of a pod as a virtual host for a containers belonging to
+    - Think of a pod as a virtual host for containers belonging to
       the same app 
   - Similarly: all containers share storage and lifecycle
   - A pod never moves between nodes
@@ -611,7 +612,8 @@ Control continuously checks, compares:
 \pause
 - Consequence: if you, e.g.,  need additional resources, change the
   description, not the state
-  - E.g., a ~kubectl delete somePod~ just causes a new one to be restarted
+  - E.g., if a controller (such as a deployment) manages a pod,
+    ~kubectl delete somePod~ just makes it create a new pod
 - Details: \cite{Hausenblas2019-nv}
 
 *** Reconciliation: Example 
@@ -619,8 +621,22 @@ Control continuously checks, compares:
 - Imagine a deployment asks for a replication level of three 
   - Results in three pods
 - Node fails, detected by control plane
-- Failed pods are spun up on another node, until required redundancy
-  is re-established 
+- After a timeout (default: about 5 minutes), the pods on the failed
+  node are replaced: the controller creates *new* pods, the scheduler
+  places them on other nodes, until required redundancy is
+  re-established (pods never move)
+
+*** Resources: requests and limits
+
+- Each container may declare, per resource (CPU, memory):
+  - *Request*: reserved for it; the scheduler places a pod only on a
+    node whose unreserved capacity covers all its requests
+  - *Limit*: upper bound at run time; CPU beyond the limit is
+    throttled, memory beyond the limit gets the container killed (OOM)
+- CPU in millicores: ~500m~ = half a core
+- Requests below limits: a node can be overcommitted; under memory
+  pressure, pods using more than their request are evicted first
+
 
 *** Separation of configuration data 
 
