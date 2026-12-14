@@ -349,14 +349,18 @@ Forwarding based on this routing table towards a destination GUID $n$:
    forward directly if so
 3. If not, find first row $r$  where $v$ and $n$ differ
 4. Use the entry in row $r$, column is the \((r+1)\)st digit of $n$
-5. If none, backtrack to row with fewer coinciding digits
+5. If empty: forward to any known node (local neighbors or routing
+   table) that shares \(\geq r\) digits with $n$ and is numerically
+   closer to $n$ than $v$
+   - Such nodes sit in the same or a *higher* row \textendash{} never go back to a
+     lower row: that loses prefix progress and can loop
+   - Such a node always exists: the outermost local neighbor towards
+     $n$ qualifies (it lies between $v$ and $n$)
 
 \pause
 
-If no entry at all found, forward to the local neighbor closest to $n$
-\pause
-
-Note: Variants exist 
+Note: Variants exist; e.g., Tapestry takes the next non-empty column
+in the same row (/surrogate routing/)
 
 *** Forwarding flow chart 
 

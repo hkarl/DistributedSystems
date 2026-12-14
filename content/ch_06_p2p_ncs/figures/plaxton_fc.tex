@@ -30,22 +30,20 @@
 \node [startstop, right=of A-4]         {Forward};       
 \node [process, below=of A-4]         {Find largest $r$ where $v_1\ldots v_r = n_1\ldots n_r$ \\ but $v_{r+1} \not = n_{r+1}$ }; 
 % 
-\node [process]                                  {Find largest $c$ where \\ routing entry $r, c$ not empty}; 
-\node [decision] {Found?};
-\node [startstop, right=of A-8]  {Forward};
-\node [process, below=of A-8]  {Reduce $r$};
+\node [decision]        {Routing entry $(r, n_{r+1})$ \\ not empty?};
+\node [startstop, right=of A-7]  {Forward};
+\node [process, below=of A-7]  {Pick known node $u$ with $\geq r$ \\ common digits, numerically \\ closer to $n$ than $v$};
 %%
-\draw [arrows=-Stealth,thick] 
+\draw [arrows=-Stealth,thick]
     (A-1) edge["init"]          (A-2)
-    (A-2) edge["Yes"]    (A-3) 
-    (A-2) edge["No"]    (A-4) 
-    (A-4) edge["Yes"]    (A-5) 
-    (A-4) edge["No"]    (A-6) 
-    (A-6) edge    (A-7) 
-    (A-7) edge    (A-8) 
-    (A-8) edge["Yes"]    (A-9) 
-    (A-8) edge["No"]    (A-10) 
-    (A-10.west) -|   ([xshift=-0.5cm]A-6.west) --     (A-6.west);
+    (A-2) edge["Yes"]    (A-3)
+    (A-2) edge["No"]    (A-4)
+    (A-4) edge["Yes"]    (A-5)
+    (A-4) edge["No"]    (A-6)
+    (A-6) edge    (A-7)
+    (A-7) edge["Yes"]    (A-8)
+    (A-7) edge["No"]    (A-9)
+    (A-9) -|   (A-8);
   \end{tikzpicture}
 
 

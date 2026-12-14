@@ -1,0 +1,1572 @@
+#+TITLE: Slide findings
+#+STARTUP: overview
+# Open and fixed content errors in the slides. Every session that
+# notices a slide error adds it here (see lecture-content-review skill).
+# Seeded on 2026-12-14 from the reports of the homework session
+# (2026-12-07) and the video-planning sessions (2026-12-08 to 2026-12-13).
+
+* ch_01_basic_CS
+** DONE [typo] "msgbuf" instead of msgpack in slide titles
+:PROPERTIES:
+:WHERE:    ch_01_basic_CS/ch_01_basic_CS.org:787, :813, :840
+:FOUND:    2026-12-07 conceptual-homework (sheet 1); 2026-12-13 manim-lecture-videos (scene planning, basics_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+"Example: msgbuf string/array/map": the format is msgpack, not "msgbuf".
+The titles now read "Example: msgpack string", "… array", "… map".
+
+** DONE [typo] "xinit.d" instead of xinetd
+:PROPERTIES:
+:WHERE:    ch_01_basic_CS/ch_01_basic_CS.org:1347
+:FOUND:    2026-12-13 manim-lecture-videos (scene planning, basics_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+"Execution structure: Server activation, example xinit.d" should be
+xinetd (the slide before says =xinetd=). The title now says xinetd.
+
+** DONE [typo] "Use generate class to old data"
+:PROPERTIES:
+:WHERE:    ch_01_basic_CS/ch_01_basic_CS.org:1098
+:FOUND:    2026-12-13 manim-lecture-videos (scene planning, basics_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Should be "generated class to hold data". The title now reads "Use
+generated class to hold data".
+
+** DONE [typo] Double space in "Compare msgpack vs. ProtocolBuffer"
+:PROPERTIES:
+:WHERE:    ch_01_basic_CS/ch_01_basic_CS.org:1135
+:FOUND:    2026-12-13 manim-lecture-videos (scene planning, basics_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Double space in the frame title. The title now has a single space.
+
+* ch_02_web_CS
+** DONE [imprecise] CORS: ACAO header only "in reply to an OPTIONS request"
+:PROPERTIES:
+:WHERE:    ch_02_web_CS/ch_02_web_CS.org:2035
+:FOUND:    2026-12-07 conceptual-homework (sheet 2, 2.5)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Simple requests have no OPTIONS preflight; there the header comes in
+the reply to the request itself. The slide now names both cases: the
+reply to an ordinary request (e.g. 200 OK) and the reply to the OPTIONS
+preflight for requests like DELETE or PUT.
+
+** DONE [error] HTTP/2 frame layout: "Length (16)"
+:PROPERTIES:
+:WHERE:    ch_02_web_CS/ch_02_web_CS.org:1695
+:FOUND:    2026-12-13 manim-lecture-videos (scene planning, web_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+RFC 9113 (and RFC 7540) define a 24-bit length field; 16 bits come from
+early drafts. The frame diagram now says "Length (24)".
+
+** DONE [imprecise] SOP reads as if no request to other origins is sent
+:PROPERTIES:
+:WHERE:    ch_02_web_CS/ch_02_web_CS.org:2017
+:FOUND:    2026-12-13 manim-lecture-videos (scene planning, web_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The browser usually sends simple requests and only blocks the script
+from reading the response; CORS on the next slide builds on that. The
+slide now says: "No" usually means the browser sends the request but
+does not let the script read the response.
+
+* ch_03_RPC_CS
+** DONE [error] Copy-and-restore example: =*x++= instead of =(*x)++=
+:PROPERTIES:
+:WHERE:    ch_03_RPC_CS/ch_03_RPC_CS.org:151
+:FOUND:    2026-12-07 conceptual-homework (sheet 3, 3.1)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+On "Copy and restore: Equivalent semantics?", =*x++= increments the
+pointer in C, not the value. The code now reads =(*x)++; (*y)++;=.
+
+** DONE [teaching] "Example pattern: API Gateway" interrupts the choreography argument
+:PROPERTIES:
+:WHERE:    ch_03_RPC_CS/ch_03_RPC_CS.org:1426
+:FOUND:    2026-12-13 manim-lecture-videos (scene planning, rpc_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The gateway slide sat between "Choreography: specifying event routing"
+and "Consequence", which is about choreography. "Consequence" now
+follows the choreography slide directly; the gateway comes later.
+
+** DONE [typo] "One upon a time", "strutcures", "data paht", "Paket"
+:PROPERTIES:
+:WHERE:    ch_03_RPC_CS/ch_03_RPC_CS.org:828, :1416, :1426; ch_03_RPC_CS/figures/acks.tex:47
+:FOUND:    2026-12-13 manim-lecture-videos (scene planning, rpc_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Typos in "One upon a time: Web services", the API gateway slide, the
+service registry caption and the third MSC title of =acks.tex=. All
+are corrected ("Once upon a time", "Packet and ACK delayed").
+
+* ch_04_improving_CS
+** DONE [error] GUID distance formula: else branch a − b + GUID_max
+:PROPERTIES:
+:WHERE:    ch_04_improving_CS/ch_04_improving_CS.org:1389-1395
+:FOUND:    2026-12-07 conceptual-homework (sheet 4)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The else branch must be b − a + N (for a = 48, b = 30 it gave 82); the
+example (46) computed correctly. GUID_max was the number of GUIDs (64),
+not the largest GUID, and a = b gave N instead of 0. The slide now
+says δ(a, b) = (b − a) mod number of GUIDs.
+
+** DONE [error] Balls into bins, m = n: factor (2 + o(1))
+:PROPERTIES:
+:WHERE:    ch_04_improving_CS/ch_04_improving_CS.org:1136-1138
+:FOUND:    2026-12-07 conceptual-homework (sheet 4, 4.6)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The standard result is (1 + o(1)) · ln n / ln ln n. The report relied
+on memory. The slide now says (1 + o(1)).
+
+** DONE [imprecise] Balls into bins, m = n: "with high probability, expected maximum load"
+:PROPERTIES:
+:WHERE:    ch_04_improving_CS/ch_04_improving_CS.org:1136
+:FOUND:    2026-12-08 manim-lecture-videos (scene planning, ch04_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Mixes two statements; correct is "the maximum load is … with high
+probability". The slide now says exactly that.
+
+** DONE [error] Balls into bins, m > n log n: "not even log n more than ideal case"
+:PROPERTIES:
+:WHERE:    ch_04_improving_CS/ch_04_improving_CS.org:1146-1153
+:FOUND:    2026-12-08 manim-lecture-videos (scene planning, ch04_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The gap Θ(√(m log n / n)) grows with m and exceeds log n once
+m > n log² n; only the relative gap shrinks. The slide now says the
+relative excess shrinks while the absolute excess keeps growing like √m.
+
+** DONE [error] "DNS: Multiple CNAMEs" shows A records
+:PROPERTIES:
+:WHERE:    ch_04_improving_CS/ch_04_improving_CS.org:1043
+:FOUND:    2026-12-07 conceptual-homework (sheet 80, noticed outside its chapter); 2026-12-08 manim-lecture-videos (scene planning, ch04_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The example shows several A records; a name may not have several CNAMEs
+or a CNAME next to other records (RFC 1034/2181). "Randomly picks one"
+was wrong: the server rotates the order. The slide is now "DNS: Multiple
+A records" with a round-robin explanation and the CNAME restriction.
+(The old CNAME list survives only in a =:noexport:= frame.)
+
+** DONE [teaching] "Naive LB approach": faking the front end's IP does work without TCP termination
+:PROPERTIES:
+:WHERE:    ch_04_improving_CS/ch_04_improving_CS.org:903, :934-936
+:FOUND:    2026-12-08 manim-lecture-videos (scene planning, ch04_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The question "Why does faking the front end's IP not work?" has the
+answer "it does, if the front end does not terminate TCP" (direct server
+return, Maglev). "LB solution 1" now has this variant with a Maglev
+citation.
+
+** DONE [error] Memcached: "Implementation of a distributed, consistent hashing scheme"
+:PROPERTIES:
+:WHERE:    ch_04_improving_CS/ch_04_improving_CS.org:1570-1574
+:FOUND:    2026-12-08 manim-lecture-videos (scene planning, ch04_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The servers know nothing of each other or of hashing; the client
+library maps keys to servers, and some clients default to modulo
+hashing. The slide now says that.
+
+** DONE [imprecise] Squid freshness rule wording
+:PROPERTIES:
+:WHERE:    ch_04_improving_CS/ch_04_improving_CS.org:1237
+:FOUND:    2026-12-08 manim-lecture-videos (scene planning, ch04_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+"time between cache entry and last modification" was ambiguous; the
+default LM-factor is 20 % of (time of caching − Last-Modified). The
+slide now says "20% of the age of the object when it was cached (time
+since its last modification)".
+
+* ch_05_practical
+** TODO [error] "Custom Resource Descriptors (CRDs)"
+:PROPERTIES:
+:WHERE:    ch_05_practical/ch_05_practical.org:806-807
+:FOUND:    2026-12-07 conceptual-homework (sheet 5)
+:END:
+CRD stands for Custom Resource *Definition*. Line 806 also says
+"descriptors".
+
+** TODO [imprecise] GitOps: "Manual changes … automatically rolled back"
+:PROPERTIES:
+:WHERE:    ch_05_practical/ch_05_practical.org:722
+:FOUND:    2026-12-07 conceptual-homework (sheet 5, 5.4)
+:END:
+With ArgoCD this holds only with =selfHeal= enabled; otherwise ArgoCD
+only reports "OutOfSync". The solution to 5.4 mentions it.
+
+** TODO [consistency] GitHub Actions on the GitOps slide
+:PROPERTIES:
+:WHERE:    ch_05_practical/ch_05_practical.org:729
+:FOUND:    2026-12-07 conceptual-homework (sheet 5)
+:END:
+GitHub Actions is push-based CI/CD, not pull-based GitOps. Doubt when
+seeding: the bullet now follows "Push-based CI/CD for development and
+testing stages", so it may be meant as the push example; the slide does
+not say so.
+
+** TODO [outdated] Ansible: "> 250 modules"
+:PROPERTIES:
+:WHERE:    ch_05_practical/ch_05_practical.org:304
+:FOUND:    2026-12-07 conceptual-homework (sheet 5)
+:END:
+With the collections there are far more modules today.
+
+** TODO [imprecise] Prometheus "heart-beating"
+:PROPERTIES:
+:WHERE:    ch_05_practical/ch_05_practical.org:762
+:FOUND:    2026-12-07 conceptual-homework (sheet 5)
+:END:
+Unclear; probably meant: Prometheus scrapes its targets and alerts when
+a target is missing.
+
+* ch_06_p2p_ncs
+** DONE [error] Plaxton forwarding: "backtrack to row with fewer coinciding digits"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:351; ch_06_p2p_ncs/figures/plaxton_fc.tex
+:FOUND:    2026-12-07 conceptual-homework (sheet 6, 6.2d)
+:FIXED:    2026-12-14 review session
+:END:
+A lower-row entry shares fewer digits with the key than the node
+itself, so the message loses progress and can loop. The slide now
+gives the Pastry rule (a known node with ≥ r common digits that is
+numerically closer) and notes Tapestry's surrogate routing; the flow
+chart's "largest c" / "Reduce r" is replaced.
+
+** DONE [teaching] Responsibility rule ("in charge") never stated
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:141-142, :239-240
+:FOUND:    2026-12-07 conceptual-homework (sheet 6); 2026-12-08 manim-lecture-videos (scene planning, p2p_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The slides used "a node is in charge of keys from its own GUID up to
+the next node" only implicitly (=dht.pdf=, join/leave slides); the
+Chord paper uses the mirrored rule. "Strawman DHT" now states the rule,
+and "Chord property" notes the paper's mirrored rule.
+
+** DONE [teaching] PINGO on Chord hop count on the Strawman slide
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:244-249
+:FOUND:    2026-12-07 conceptual-homework (sheet 6); 2026-12-08 manim-lecture-videos (scene planning, p2p_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The question came before Chord was introduced. It now sits on "Chord
+property: logarithmic search".
+
+** DONE [teaching] PINGO on virtual IDs on the Kademlia slide
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:557-562
+:FOUND:    2026-12-07 conceptual-homework (sheet 6); 2026-12-08 manim-lecture-videos (scene planning, p2p_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The consistent-hashing question belonged after "Consistent hashing in
+DHT?". It is there now.
+
+** DONE [imprecise] Kademlia bucket rule: "first n-1 bits are identical"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:702-703
+:FOUND:    2026-12-08 manim-lecture-videos (scene planning, p2p_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Without "and bit n differs" the lists overlap. The slide now adds
+"bit n differs".
+
+** DONE [imprecise] "Chord contacts log N nodes"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:235-238
+:FOUND:    2026-12-08 manim-lecture-videos (scene planning, p2p_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+More exactly O(log N), about ½ log₂ N on average (Chord paper). The
+slide now says both.
+
+** DONE [teaching] Leaf set used on "Forwarding" before it is introduced
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:341, :348
+:FOUND:    2026-12-08 manim-lecture-videos (scene planning, p2p_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+"Forward to some node in leaf set" came before the Pastry slide defines
+it. "Routing table plus local neighbors" now defines the local
+neighbours and names them the leaf set; "Forwarding" uses "local
+neighbors".
+
+** TODO [imprecise] Plaxton/Pastry: "in charge" and "distance" never defined
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:272 "An alternative distance definition"; :347 "Check whether $v$ is in charge of $n$"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+The slide titled "distance definition" only says "compare digit by
+digit"; no distance and no responsibility rule follow. The only rule
+stated so far is the strawman one (own GUID up to next higher), which
+Pastry does not use: Pastry's root is the node numerically closest to
+the key. Steps 1, 2 and the fallback cannot be executed (or checked for
+termination) without it. Add: "Responsible node: numerically closest
+GUID (Pastry). Progress: longer common prefix, or same prefix and
+numerically closer."
+
+** TODO [teaching] Plaxton properties: log_b N not explained by "each step corrects a fixed number of bits"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:389-392 "Number of nodes visited for search request $\log_b(N)$"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+Correcting one digit per hop gives 128/log2(b) = 32 hops, not log_b N.
+Missing step: with N uniform GUIDs only about log_b N rows are
+populated; after that the leaf set reaches the target. Also: Pastry's
+paper uses b for bits per digit (base 2^b), the slide uses b for the
+base; say so to avoid confusion when students read the paper. Make it
+"at most about ceil(log_b N) hops (expected)".
+
+** TODO [consistency] Node departure/failure rules follow the strawman ring, but sit in the Pastry section
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:531 "Inform neighbor with smaller ID to take over"; :537 "each node stores its follower's part of ID space"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+Correct for the strawman rule (predecessor takes over), wrong for
+Chord (successor takes over) and for Pastry (numerically closest: the
+range splits between both leaf neighbours; Pastry replicates to the k
+numerically closest nodes). State which rule the slide assumes, or
+move it next to the strawman/Chord slides.
+
+** TODO [error] "n-fold replication ... ensuring tolerance of n failures"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:594-595 "replicated n-fold, ensuring tolerance of n failures"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+n copies survive at most n-1 failures. Wording likely taken from
+Coulouris et al. (IP vs overlay routing table; memory). Replace with
+"n-fold, tolerating n-1 failures".
+
+** TODO [imprecise] IP vs overlay, scale: "P2P systems can address more objects"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:574-576 "Peer-to-peer systems can address more objects ... ($2^{128}$)"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+The slide gives 2^128 for both IPv6 and the GUID space, then says P2P
+addresses more. The real difference is flat vs hierarchical/allocated,
+not size. Rephrase: "same size as IPv6, but flat, so it can be
+occupied densely and uniformly".
+
+** TODO [imprecise] IP vs overlay, security row overclaims; Sybil/eclipse never mentioned
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:603-606 "Security can be achieved even in environments with limited trust"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+DHTs are the textbook target of Sybil (Douceur 2002) and eclipse
+attacks; Mainline DHT has seen both. "Anonymity ... not achievable" for
+IP ignores Tor (itself an overlay). The chapter never mentions Sybil
+attacks, and slide 516-521 even lets nodes choose their GUIDs, which
+enables targeted placement. Suggest: "P2P: replication helps against
+crash faults; open membership invites Sybil/eclipse attacks unless
+GUIDs are bound to scarce identities".
+
+** TODO [outdated] IP vs overlay, dynamics: "minutes, up to an hour" vs "fractions of a second"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:586-589
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+Today IGPs (OSPF/IS-IS with fast convergence) converge in well under a
+second to seconds; BGP typically in seconds to minutes. DHTs repair
+lazily: Chord stabilisation runs periodically (tens of seconds in the
+paper's experiments), Kademlia refreshes buckets hourly. The contrast is
+from the 2000s textbook and is reversed in practice. Memory-based; check
+before rewriting.
+
+** TODO [imprecise] IP: "Each IP address maps to exactly one target node (except anycast)"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:599-600
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+Also multicast and broadcast addresses; private addresses behind NAT
+are reused by many hosts (and NAT is mentioned on slide 651). Add
+"multicast".
+
+** TODO [error] P2P history dates: Usenet 1986, Napster 1998
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:625 "Netnews/Usenet (1986)"; :628 "Napster (around 1998)"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+Usenet started 1979/80 (1986 is NNTP, RFC 977). Napster was released
+in June 1999. From memory (well-established dates, not re-checked).
+
+** TODO [imprecise] Mainline DHT value: "list of peers seeding that torrent"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:671-672
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+BEP 5: key = infohash, value = contact info of peers in the swarm; any
+downloading peer announces itself (announce_peer), not only seeders.
+Replace with "key: infohash of the torrent; value: list of peers in
+its swarm".
+
+** TODO [outdated] Mainline DHT implementation links unmaintained
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:687-688 "the8472/mldht", "nictuku/dht"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+GitHub on 2026-12-14: the8472/mldht last push 2021-08, nictuku/dht
+last push 2020-12. Active alternatives: anacrolix/dht (Go, pushed
+2026-12), libtorrent's DHT (C++).
+
+** TODO [imprecise] Kademlia: "routes can be learned while forwarding"; lookup is iterative
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:696 "Symmetry entails: routes can be learned while forwarding"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+Kademlia does not forward: the originator queries alpha (=3) nodes in
+parallel and iterates on the closer nodes they return. Symmetry lets a
+node learn contacts from the queries it receives. Since the chapter's
+model is forwarding (slide 102), name the difference.
+
+** TODO [imprecise] Kademlia: "don't do XOR on individual bits, but on groups of bits"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:705
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+XOR is bitwise; grouping does not change it. The extension
+(Maymounkov/Mazieres 2002, accelerated lookups) organises the routing
+table by digits of b bits, as in Plaxton. Rephrase: "Extension: buckets
+per digit of b bits (Plaxton-like table), fewer hops".
+
+** TODO [imprecise] Consistent hashing equated with virtual IDs
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:550-552 "consistent hashing ... Reminder: Node has multiple, /virtual/ IDs"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+Consistent hashing is the ring mapping itself (Karger et al. 1997), so
+the strawman DHT already is consistent hashing; virtual nodes are an
+extension for load balance. Worth saying explicitly: it links the
+memcached recall to the strawman ring.
+
+** TODO [imprecise] Chord: mirrored responsibility rule makes small fingers point to the node itself; figure uses the paper's rule
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:219-220 "find the node in charge of GUID $n + 2^{i-1} \mod 2^m$"; :240 "nothing else changes"; figures/dht.tex:108-112
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+With the slide's rule the node in charge of n+2^{i-1} is its
+predecessor, so for small i the finger is n itself (simulated: ~18-25
+of 32 fingers per node for N = 100..10000). Routing still works and
+needs about 1/2 log2 N hops (simulated), so the claim is right in
+substance. But the cross-cutting links in the figure (page 4) follow
+the paper's successor rule (node 1 at 0 deg -> node 11 at 182 deg, not
+node 10 at 177 deg). Also: write $(n + 2^{i-1}) \bmod 2^m$, i = 1..m
+(as typeset, mod binds to 2^{i-1} only).
+
+** TODO [teaching] Chord join: "details later" never comes; index mismatch
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:253 "Basic version only, details later"; :260 "GUIDs larger $n$"; :264 "try to insert $n+ 2^i$"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+No later slide covers Chord's successor/predecessor update,
+stabilisation, successor lists or how existing fingers learn the new
+node. "larger n" should be ">= n (up to the old successor)". Finger
+index uses 2^i here but 2^{i-1} on slide 219.
+
+** TODO [teaching] PINGO questions asked before the concept
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:31 (DHT advantage, before DHT is introduced on 39); :73 (overlay network, introduced on 121-128); :286 (row of the routing table, before rows are defined on 287-320)
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+Each sits one or more slides early. Fine if meant as a warm-up
+question; otherwise move each after the slide that defines the term.
+
+** TODO [imprecise] DHT keys "based on value hash"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:58 "Keys: GUID (e.g., 128 or 256 bits), based on value hash"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+For a key-value store the GUID is the hash of the key (name); a hash
+of the value is content addressing (IPFS, BitTorrent infohash), where
+you need the hash before you can get. Suggest "hash of the key/name, or
+of the content (content addressing)".
+
+** TODO [imprecise] Leaf set = "the nodes with the next lower and next higher GUIDs"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:340-341
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+Pastry's leaf set holds the l/2 numerically closest larger and l/2
+smaller GUIDs (l typically 16 or 32). Say "the l/2 next lower and l/2
+next higher".
+
+** TODO [teaching] Topology-aware GUID choice conflicts with uniform/secure GUIDs
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:521-525 "node chooses several GUIDs as candidates ... Pick GUID"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+Plaxton properties (slide 389) need uniform GUIDs; free GUID choice
+also allows targeted attacks. Pastry does not choose IDs but keeps a
+random GUID and picks, among the nodes valid for a table cell, the one
+nearest in the network (proximity neighbour selection, slide 503). Say
+that this is a different option from Pastry's.
+
+** TODO [imprecise] P2P "lion's share of Internet traffic (late 1990s ...)"
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:618-619
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+P2P overtook web traffic only in the early 2000s; "late 1990s" is
+early. The 2009 figure (ipoque, 43-70 % by region) is plausible; a
+current number (low single-digit percent) would make the "niche" point
+of the summary. Memory-based.
+
+** TODO [typo] Small wording errors
+:PROPERTIES:
+:WHERE:    ch_06_p2p_ncs/ch_06_p2p_ncs.org:64 "These subset may overlap"; :350 "first row $r$ where $v$ and $n$ differ"; :380 "more or less columns"; :709 "Kademlia-based , nice interface"
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_06 before the Plaxton fix)
+:END:
+"These subsets"; "let r be the number of leading digits v and n share"
+(rows do not differ, digits do); "more or fewer"; stray space before
+comma.
+
+* ch_07_mcast_ncs
+** DONE [error] CBCAST: vector merged on reception
+:PROPERTIES:
+:WHERE:    ch_07_mcast_ncs/ch_07_mcast_ncs.org:1508-1515
+:FOUND:    2026-12-07 conceptual-homework (sheet 7, 7.5d); 2026-12-09 manim-lecture-videos (scene planning, mcast_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+VT_j must be merged on delivery; merged on reception, the receiver
+blocks (m1 at C in the example would never be delivered). The example
+slide computed correctly. The slide now holds back on reception and
+merges on delivery.
+
+** DONE [error] "One-step partial order": →₁ is not transitive
+:PROPERTIES:
+:WHERE:    ch_07_mcast_ncs/ch_07_mcast_ncs.org:1046-1057
+:FOUND:    2026-12-07 conceptual-homework (sheet 7); 2026-12-09 manim-lecture-videos (scene planning, mcast_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Only the transitive closure → is a partial order. The slide is now
+"One-step relation" and says "not yet a partial order: not transitive".
+
+** DONE [consistency] "Total order = Atomic + FIFO" vs. the formal definition
+:PROPERTIES:
+:WHERE:    ch_07_mcast_ncs/ch_07_mcast_ncs.org:346-365
+:FOUND:    2026-12-07 conceptual-homework (sheet 7); 2026-12-09 manim-lecture-videos (scene planning, mcast_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The formal definition (Défago et al.) has no FIFO property. "Atomic" is
+now renamed "total order", and a new slide "FIFO total order" adds FIFO.
+The PINGO question was re-worded in the CSV; the question on the PINGO
+server itself still had to be edited.
+
+** DONE [error] Sequencer pseudocode: order message may arrive before the data
+:PROPERTIES:
+:WHERE:    ch_07_mcast_ncs/ch_07_mcast_ncs.org:439-440
+:FOUND:    2026-12-07 conceptual-homework (sheet 7, 7.2d); 2026-12-09 manim-lecture-videos (scene planning, mcast_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+=Receive("order", …)= delivered from the local queue although the data
+message may not have arrived yet. The pseudocode now waits until the
+data message is in the local queue.
+
+** DONE [error] Token-passing pseudocode: =Sendqueue= never emptied
+:PROPERTIES:
+:WHERE:    ch_07_mcast_ncs/ch_07_mcast_ncs.org:461-470
+:FOUND:    2026-12-09 manim-lecture-videos (scene planning, mcast_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The queue was never emptied, and the delivery loop delivered =m=
+instead of the queue head. Both are corrected.
+
+** DONE [teaching] PINGO questions placed before their topic
+:PROPERTIES:
+:WHERE:    ch_07_mcast_ncs/ch_07_mcast_ncs.org:1000, :1353, :445-451
+:FOUND:    2026-12-09 manim-lecture-videos (scene planning, mcast_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Physical timestamps sat on "Preserve causality?", Lamport L(e) < L(e')
+on "Happened-before", central sequencer on the JGroups slide. They now
+sit after "Timestamps no good", on "LamportTime properties", and on a
+new frame "Central sequencer: Role?".
+
+** TODO [teaching] PINGO on "Atomic order" has no question in PINGO
+:PROPERTIES:
+:WHERE:    ch_07_mcast_ncs/ch_07_mcast_ncs.org:309
+:FOUND:    2026-12-09 manim-lecture-videos (scene planning, mcast_scenes.org)
+:END:
+The block had only question text, no pingo:// link. It is now a link
+with id =PENDING=: the deposit/interest question does not exist in PINGO
+or in =quizzes_ch07.csv= yet.
+
+** TODO [imprecise] Vector clock definition counts e itself
+:PROPERTIES:
+:WHERE:    ch_07_mcast_ncs/ch_07_mcast_ncs.org:1386
+:FOUND:    2026-12-09 manim-lecture-videos (scene planning, mcast_scenes.org)
+:END:
+"VC(e)[j] represents the number of events that preceded e on processor
+j": for j = the own process, e itself is counted by the update rule.
+
+** TODO [consistency] =quizzes_ch07.csv= has a question on views that no slide links to
+:PROPERTIES:
+:WHERE:    ch_07_mcast_ncs/quizzes_ch07.csv:11; ch_07_mcast_ncs/ch_07_mcast_ncs.org:594-857 (view slides)
+:FOUND:    2026-12-09 manim-lecture-videos (scene planning, mcast_scenes.org)
+:END:
+"What is a 'view' in the context of view-synchronous group
+communication?" is in the CSV, but no PINGO block on the view slides
+links to it.
+
+* ch_08_des_pubsub
+** DONE [outdated] ZeroMQ: "Filtering happens at subscriber"
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:490-495
+:FOUND:    2026-12-07 conceptual-homework (sheet 8); 2026-12-11 manim-lecture-videos (scene planning, pubsub_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+True only up to ZeroMQ 2.x; since 3.x the publisher filters for tcp://
+and ipc://, the subscriber only for epgm://. The slide now distinguishes
+the versions and transports.
+
+** TODO [error] Content-based matching definition is reversed
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:182-183
+:FOUND:    2026-12-07 conceptual-homework (sheet 8)
+:END:
+"selects a message if all attributes in message match predicate" is the
+wrong way round: all constraints of the predicate must be satisfied by
+attributes of the message; extra attributes are allowed. ("CBCB
+predicates", :333, recalls the same wording.)
+
+** DONE [typo] Missing parenthesis in =S = { (a, 5), (c, [2,10)}=
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:163
+:FOUND:    2026-12-07 conceptual-homework (sheet 8); 2026-12-11 manim-lecture-videos (scene planning, pubsub_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The pair lacked its closing parenthesis. It now reads =(c, [2,10))=.
+
+** TODO [imprecise] Gossiping called "random walk"
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:383-386
+:FOUND:    2026-12-07 conceptual-homework (sheet 8)
+:END:
+A random walk is a single wandering message; gossiping spreads like an
+epidemic.
+
+** DONE [teaching] PINGO on flooding before the "Flooding" slide
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:252-268
+:FOUND:    2026-12-07 conceptual-homework (sheet 8); 2026-12-11 manim-lecture-videos (scene planning, pubsub_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The question sat on "Group of centralized servers". It is now on
+"Flooding".
+
+** DONE [consistency] "Key characteristics" (decoupling in time) vs. "No memory"
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:106-112
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, pubsub_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Decoupling in time needs held notifications, "No memory" says nothing
+is kept; both are right only if the slides say which subscriptions are
+meant. "No memory" now says decoupling in time concerns existing
+subscriptions.
+
+** TODO [error] Redis example: subscription confirmation printed as "someone subscribed"
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:600-601, :638-644
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, pubsub_scenes.org)
+:END:
+The message "someone subscribed on channel" is the client's own
+subscription confirmation. The other half of the report (=psubscribe=
+undone by =unsubscribe=) is fixed: the code now calls =punsubscribe=.
+
+** DONE [typo] Double space in "CBCB  predicates"
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:331
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, pubsub_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The frame title now has a single space.
+
+** TODO [error] CBCB forwarding: "Forward a message m to all neighbours in the tree where the predicate selects m"
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:374
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+The rule does not exclude the neighbour the message came from. Traced on
+the tree A-B-C with subscribers at A and C (both select m), m published
+at A, correct split-horizon tables: A->B, B->A and B->C, A->B again, ...
+The message circulates forever and A, C get it repeatedly (scratch
+trace: 7 and 6 deliveries after 20 hops, queue still growing). With
+"except the neighbour it came from" there are 3 hops and exactly one
+delivery each. The CBCB paper (Carzaniga/Rutherford/Wolf, CU-CS-953-03,
+Sec. 3.3) forwards along (B(source(m), incoming_if(m)) ∪ {I0}) ∩ F_C(m),
+i.e. only downstream on the source's broadcast tree.
+Proposed text: "Forward m to every neighbour on the broadcast tree,
+except the one m came from, whose predicate selects m; deliver locally
+if a local predicate selects m."
+
+** TODO [error] CBCB routing table: "the most general covering predicate", "(initially empty)", "propagate to neighbours"
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:352-358
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+(1) Taken literally, the most general predicate covering all
+subscriptions is TRUE, which forwards everything everywhere (flooding).
+Meant is the least general one: the disjunction p_i ∨ p_new of all
+predicates of subscribers behind that neighbour. (2) "Initially empty"
+is ambiguous: with the slide's own CNF form ("conjunction of
+disjunctions", line 174) the empty conjunction is TRUE; say "initially
+FALSE (selects nothing)". (3) "Propagate to neighbours" must exclude the
+neighbour the update came from (otherwise every node believes the
+subscriber is behind each of its neighbours; together with the
+forwarding rule above this produces loops). (4) "covering attribute"
+should be "covering predicate". Source: CBCB paper Sec. 3.5.1 (receiver
+advertisement: drop if p_i already covers p_RA, else p_i <- p_i ∨ p_RA
+and forward along the broadcast tree rooted at the receiver).
+Proposed text: "Each node keeps, per tree neighbour, the disjunction of
+the predicates of all subscribers behind that neighbour (initially
+FALSE). A new subscription arriving from neighbour i that is already
+covered by p_i is dropped; otherwise p_i := p_i ∨ p and the subscription
+is passed on to all other neighbours."
+
+** TODO [error] SIENA predicates: "Conjunction of disjunctions of constraints"
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:174, 177-178
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+SIENA/CBCB predicates are a disjunction of conjunctions (DNF): CBCB
+paper Sec. 2, "A predicate is a disjunction of conjunctions of
+constraints on individual attributes." Same expressive power, but DNF is
+what makes the routing-table update p ∨ p_RA and the per-conjunction
+matching on the later slides natural. Rewrite the example as
+(name="UPB" ∧ class="Vorlesung" ∧ when>2016) ∨ (name="UPB" ∧
+class="Uebung" ∧ when>2016). The UPB/2016 example is also a Paderborn
+leftover.
+
+** TODO [error] "Subject-based" taxonomy and "Used by TIBCO/Rendezvous"
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:57-61, 147-160, 165-170
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+In the cited overview (Eugster et al. 2003, Sec. 3.1) "topics or
+subjects" are the same scheme, and TIBCO Rendezvous is the example of
+topic-based pub/sub with hierarchical subject names and wildcards
+(TIBCO docs: dot-separated subject elements, wildcards * and >). It does
+not match on key/value pairs with numeric intervals. SIENA is listed
+there as content-based (attributes of events, or metadata as in JMS,
+count as content). The slides' three-way split (subject = key/value
+metadata, content = payload) is non-standard; students using the paper
+or a textbook will be confused, and the PINGO on line 69 asks for this
+private taxonomy. Proposed: topic-based (incl. hierarchical
+subjects/wildcards, e.g. TIBCO Rendezvous, Redis patterns, MQTT) vs
+content-/attribute-based (filters on name/value attributes, e.g. SIENA;
+the key/value/interval scheme as a simple instance) vs (optionally)
+arbitrary filter functions on the payload; drop the TIBCO attribution
+from the key/value slide.
+
+** TODO [error] Decoupling dimensions contradict the cited Eugster paper
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:93-97, PINGO 105
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+Eugster et al. (cited one slide earlier) define space decoupling = "the
+interacting parties do not need to know each other" (the slide calls
+this "identity"), time decoupling = parties need not be active at the
+same time, synchronization decoupling = publishers not blocked,
+asynchronous notification. The slide's "decoupling in space: where the
+matching takes place is irrelevant" is not a standard dimension, and
+synchronization decoupling is folded into "time (asynchronous)". A
+student who reads the paper answers "space" to the PINGO on line 105 and
+is marked wrong. Proposed: use Eugster's three names and definitions;
+"location of matching irrelevant" can stay as a remark.
+
+** TODO [consistency] Redis example output does not match the code
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:601, 606 vs 638-653
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+Code prints f"{self.name}: ..." (no space before the colon) and
+item['channel'] is bytes in redis-py without decode_responses (the
+output's own message lines show b'test.1'). So the subscribe lines
+would read "A: someone subscribed on channel b'test.1'" and the final
+lines "A: unsubscribed and finished", not "A : ... test.1". Either
+re-run and paste the real output or align the format strings. (The
+double "for neither" at C is correct: 'test.' matches both 'test.*' and
+'*.'.)
+
+** TODO [consistency] CBCB slide names one scheme but references another
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:280, 297-298
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+Text: "We assume the key/value-or-intervals subject-based scheme" (the
+TIBCO-attributed slide), but the \slideref points to the SIENA slide,
+and the following slides use SIENA predicates p(m). Also "also called
+content-based routing" while the slides defined content-based as
+payload matching and route on what they call subject-based metadata.
+Fix together with the taxonomy entry: reference SIENA predicates.
+
+** TODO [imprecise] "No memory" vs. time decoupling vs. definition "ensures that all notifications take place"
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:85, 108-116
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+"Do not keep memory!" and "a notification may be delivered later, once
+the subscriber is reachable again" contradict each other unless one
+says the system buffers for existing subscriptions but does not retain
+for future ones. The case studies do neither: Redis Pub/Sub is
+at-most-once, a disconnected subscriber loses the message (redis.io
+pub/sub docs, "Delivery semantics"); a 0mq PUB socket drops messages
+with no connected subscriber and a new subscriber always misses the
+first messages (zguide ch. 1, "slow joiner"). The definition's "ensures
+that all notifications take place" therefore does not hold for either
+case study, and the slides never say so. Proposed: state "no retention
+for later subscribers"; say buffering for disconnected subscribers is
+an optional guarantee; add one line per case study on its delivery
+guarantee (Redis: at-most-once, Streams for persistence).
+
+** TODO [imprecise] 0mq "topic" filter is a byte-prefix match
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:428-430, 472-474
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+ZMQ_SUBSCRIBE matches every message that begins with the given bytes.
+With zipcodes randrange(1, 100000), running the subscriber with
+argument 1000 averages zip 1000 and 10000-10009 (11 zip codes). The C
+version in the zguide subscribes to "10001 " with a trailing space for
+this reason. Also zip_filter = sys.argv[1] raises IndexError without an
+argument (zguide Python default: "10001"). Proposed: say "prefix match
+on the message"; use zip_filter + " ", or a multipart topic frame.
+(Prefix semantics from libzmq zmq_setsockopt docs, from memory; zguide
+facts checked.)
+
+** TODO [imprecise] Covering written as strict order p_2 ≺ p_1
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:348
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+Covering as defined is reflexive (every p covers itself; CBCB paper
+calls it a partial order). ≺ suggests strictness. Use ⪯ or ⊑.
+
+** TODO [outdated] Redis described as "open source (BSD licensed)"
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:515
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+Checked redis.io/legal/licenses (2026-12-14): BSD-3 only up to 7.2;
+7.4 RSALv2/SSPLv1 (March 2024, not open source); Redis 8+ "Redis Open
+Source" under RSALv2 or SSPLv1 or AGPLv3. The quote is an old website
+text; replace with a current description or mark it as quoted from an
+old version. Optionally mention the BSD fork Valkey (from memory).
+
+** TODO [outdated] Redis subscribed state: "Blocks until notification arrives", "can only subscribe, unsubscribe, ping"
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:572-574
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+SUBSCRIBE does not block; the connection switches to push mode (the
+blocking is in redis-cli / listen()). RESP2 allows SUBSCRIBE,
+SSUBSCRIBE, PSUBSCRIBE, the UNSUBSCRIBE variants, PING, RESET, QUIT;
+with RESP3 (Redis 6+) any command is allowed (redis.io pub/sub docs,
+checked 2026-12-14). Sharded pub/sub (SSUBSCRIBE/SPUBLISH, Redis 7.0)
+is missing; it is a nice link to the event-routing slides: classic
+PUBLISH in a cluster is flooded to every node, sharded channels are
+hashed to one shard.
+
+** TODO [teaching] PINGO questions asked before the concept
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:38, 308
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+Line 38 asks which API style pub/sub adds on the "APIs so far" slide,
+before pub/sub is introduced. Line 308 asks what the CBCB broadcast
+layer is built on, on the slide before "CBCB setup"/"CBCB broadcast
+layer". Move each to after the slide that answers it (or reword line 38
+as a prediction question).
+
+** TODO [teaching] Flooding PINGO asks for the "primary drawback", which the slide does not name
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:256-268
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+The slide lists "Dependability, Load balancing, ..." without
+explanation; the obvious drawback (every flooded message costs N
+messages, and with subscription flooding every server stores all
+subscriptions) is not there. Check the PINGO answer options against the
+slide; add the overhead bullet and one line on why dependability
+suffers (the single server holding the non-flooded type).
+
+** TODO [teaching] Covering defined but its use never stated; no unsubscription
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:333-360
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+The routing-table slide never says what covering is for (drop a new
+subscription that is already covered by the interface's predicate, so
+it is not propagated further). It also only ever adds predicates;
+removing a subscription from a disjunction that was pruned by covering
+is not possible locally (CBCB uses sender requests / update replies for
+this). One bullet each would make the covering definition pay off.
+
+** TODO [typo] Small fixes
+:PROPERTIES:
+:WHERE:    ch_08_des_pubsub/ch_08_des_pubsub.org:97, 205, 432, 437, 440, 461, 38/69/105
+:FOUND:    2026-12-14 lecture-content-review (test review of ch_08)
+:END:
+- 97: "Heterogeneous" bare bullet, unclear what is meant.
+- 205: "Eg.," -> "E.g.,".
+- 440, 461: "0mq –- Publisher" (en dash plus hyphen) -> "0mq -- Publisher".
+- 432: link text "Structure" points to the pyzmq docs; the figure is the
+  zguide pub/sub figure, credit the zguide.
+- 437: figures/zeromq_pubsub.png not present in the reviewed copy of
+  the chapter folder (check in the real repo).
+- 38, 69, 105: PINGO blocks without pingo:// link, unlike the others.
+
+* ch_09_msqQueuing
+** TODO [error] LCR example figure: step labels skip 6
+:PROPERTIES:
+:WHERE:    ch_09_msqQueuing/figures/leaderelect_ring.tex:85, :91; ch_09_msqQueuing/ch_09_msqQueuing.org:1331
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, mq_scenes.org)
+:END:
+"LCR example: Complete process" labels its steps 0–5, 7, 8. The picture
+labelled "Step 7" shows round 6, "Step 8" shows round 7; in round 8,
+22 receives its own UID.
+
+** TODO [teaching] LCR rule "send largest UID so far" is the all-send variant
+:PROPERTIES:
+:WHERE:    ch_09_msqQueuing/ch_09_msqQueuing.org:1296, :1302-1305
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, mq_scenes.org)
+:END:
+With "if new UID < own UID: … send largest UID so far" every node sends
+every round (64 messages in the example, always). Classic LCR sends
+nothing then (19 messages here); O(n²) is its worst case. Worth one
+sentence on "LCR Leader Election".
+
+** TODO [error] Spanning tree state machine: Done answers every INVITE with NACK
+:PROPERTIES:
+:WHERE:    ch_09_msqQueuing/figures/leaderelect_graph_FSM.tex:26; ch_09_msqQueuing/ch_09_msqQueuing.org:1641
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, mq_scenes.org)
+:END:
+A bigger INVITE must restart the automaton in Done too (as in Invited);
+otherwise a node that finished a small wave blocks the big one. The
+machine also has no transition for a node that wakes up on its own
+(initiator).
+
+** TODO [error] "Example election" figure: nodes marked "done" too early
+:PROPERTIES:
+:WHERE:    ch_09_msqQueuing/figures/leaderelect_graph.tex (page 6); ch_09_msqQueuing/ch_09_msqQueuing.org:1694
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, mq_scenes.org)
+:END:
+On the "node 13 sends" picture, nodes 12, 9 and 5 carry "done" right
+after joining wave 19, though they still wait for replies; on the next
+picture they show 0 replies again. The figure is unchanged since 2018;
+the picture itself was not re-checked.
+
+* ch_11_distStorage
+** DONE [error] Linearizability definition too weak
+:PROPERTIES:
+:WHERE:    ch_11_distStorage/ch_11_distStorage.org:361-371
+:FOUND:    2026-12-07 conceptual-homework (sheet 11, 11.2)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+It lacked the one common, legal sequential order that respects real
+time; run A of 11.2 almost met the slide's wording but is not
+linearizable. The definition now requires such an order.
+
+** DONE [consistency] "Writes follow reads: strongest of the four properties"
+:PROPERTIES:
+:WHERE:    ch_11_distStorage/ch_11_distStorage.org:1487-1497, :1540
+:FOUND:    2026-12-07 conceptual-homework (sheet 11)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Contradicted "The four properties are independent". The claim is gone;
+the slide now says every replica applying the write must already have
+the value read.
+
+** DONE [outdated] "Session consistency (Cassandra, DynamoDB default)"
+:PROPERTIES:
+:WHERE:    ch_11_distStorage/ch_11_distStorage.org:1544
+:FOUND:    2026-12-07 conceptual-homework (sheet 11)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+DynamoDB reads are eventually consistent by default; session is the
+default of Azure Cosmos DB. The slide now names Cosmos DB (from memory,
+not checked online).
+
+** DONE [error] Causal consistency did not imply all four session guarantees
+:PROPERTIES:
+:WHERE:    ch_11_distStorage/ch_11_distStorage.org:1548
+:FOUND:    2026-12-07 conceptual-homework (slide-fix pass after sheet 11)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Monotonic writes was missing from the list. The slide now says causal
+consistency implies all four session guarantees.
+
+** DONE [teaching] Heading "* CRDT" holds only a PINGO on client guarantees
+:PROPERTIES:
+:WHERE:    ch_11_distStorage/ch_11_distStorage.org:1594
+:FOUND:    2026-12-07 conceptual-homework (sheet 11)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The CRDT material only follows under "Auxiliary algorithms". The heading
+is now the frame "Client-centric guarantees: quiz".
+
+** DONE [typo] "no element can every be removed"
+:PROPERTIES:
+:WHERE:    ch_11_distStorage/ch_11_distStorage.org:1673
+:FOUND:    2026-12-07 conceptual-homework (sheet 11)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Now "ever".
+
+** DONE [error] "Sequential consistency, example 2": C prints =y, z=
+:PROPERTIES:
+:WHERE:    ch_11_distStorage/ch_11_distStorage.org:531
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, storage_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+z is C's own write, always 1. C now prints =x, y= as in the textbook
+(19 possible outputs instead of 14).
+
+** DONE [error] quorum.pdf page 3: second writer sends to S2 twice
+:PROPERTIES:
+:WHERE:    ch_11_distStorage/figures/quorum.tex; ch_11_distStorage/ch_11_distStorage.org:1159
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, storage_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+On "Write at more than half replicas?", both arrows went to S2 and none
+to S3, yet S3 answered "Ok". Now one arrow each to S2 and S3.
+
+** DONE [imprecise] Linearizability example: "etcd mandates reading at primary"
+:PROPERTIES:
+:WHERE:    ch_11_distStorage/ch_11_distStorage.org:409-416
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, storage_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Too strong. The note now says serializable reads in etcd may be served
+locally and be stale; a linearizable read is confirmed with the leader
+(ReadIndex) first.
+
+** DONE [imprecise] "Primary, no replication": linearizability not named
+:PROPERTIES:
+:WHERE:    ch_11_distStorage/ch_11_distStorage.org:881
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, storage_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+It said only "not strict, sequential and weaker". It now says
+"linearizable: yes", hence also sequential and weaker.
+
+** DONE [teaching] PINGO on push vs. pull before the topic
+:PROPERTIES:
+:WHERE:    ch_11_distStorage/ch_11_distStorage.org:823-828
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, storage_scenes.org)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+It sat on "So far: Write everywhere". It now ends "Pull vs. push update
+propagation protocols", before the table that answers it.
+
+* ch_12_distTransactions
+** DONE [error] Ricart/Agrawala: =seqNumber= only incremented locally
+:PROPERTIES:
+:WHERE:    ch_12_distTransactions/ch_12_distTransactions.org:907-940
+:FOUND:    2026-12-07 conceptual-homework (sheet 12, 12.4d)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Received requests did not advance it, so it was no logical clock and
+mutual exclusion could be violated (counter-run simulated, now 12.4d).
+The code now keeps =highest= and sets =seqNumber = highest + 1=.
+
+** DONE [error] Snapshot pseudocode: several bugs
+:PROPERTIES:
+:WHERE:    ch_12_distTransactions/ch_12_distTransactions.org:1208-1233
+:FOUND:    2026-12-07 conceptual-homework (sheet 12)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Inconsistent names, =[ [] ] * n= sharing one list, messages recorded
+before the own recording (double-counted), a marker that did not record
+the own state, and =store_State_and_messages= running repeatedly. The
+pseudocode is rewritten.
+
+** DONE [imprecise] "Comparison mutual exclusion": delay 2(n−1)
+:PROPERTIES:
+:WHERE:    ch_12_distTransactions/ch_12_distTransactions.org:992-993
+:FOUND:    2026-12-07 conceptual-homework (sheet 12)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Holds only if messages are sent one after another; with parallel
+multicast it is 2. The note under the table now says so.
+
+** DONE [error] 3PC critical cases: unsafe recovery rules
+:PROPERTIES:
+:WHERE:    ch_12_distTransactions/ch_12_distTransactions.org:590-597
+:FOUND:    2026-12-07 conceptual-homework (sheet 12)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+"Tell them to commit" without first moving all to PreCommit is unsafe
+if more nodes fail; "all in Voted: ok to abort" needs reliable timeouts.
+The slide now moves all to PreCommit first and limits abort to crashes
+without partition.
+
+** TODO [imprecise] Lost update: "Should be: 111 €"
+:PROPERTIES:
+:WHERE:    ch_12_distTransactions/ch_12_distTransactions.org:97
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, transactions_scenes.org)
+:END:
+Serial A, B gives 111 €, serial B, A gives 111.10 €; both serial
+orders are correct results.
+
+** TODO [teaching] Inconsistent retrieval: code shows neither Z read nor credit to Z
+:PROPERTIES:
+:WHERE:    ch_12_distTransactions/ch_12_distTransactions.org:146-188
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, transactions_scenes.org)
+:END:
+Transaction A never reads Z and B never credits Z, so the
+inconsistency is not visible in the code.
+
+** TODO [error] "Run with partition – Options?": "Options for B, C, E"
+:PROPERTIES:
+:WHERE:    ch_12_distTransactions/ch_12_distTransactions.org:647
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, transactions_scenes.org)
+:END:
+The participants are B, D, E; C is the coordinator. Text still present;
+the scenario figure was not re-checked when seeding.
+
+** TODO [imprecise] "Indistinguishability is the rub": partitions tied to FLP
+:PROPERTIES:
+:WHERE:    ch_12_distTransactions/ch_12_distTransactions.org:727-731
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, transactions_scenes.org)
+:END:
+"Cannot have both if partitions can happen … FLP theorem": FLP is about
+asynchrony with one crash, not partitions; partitions point to CAP.
+
+** TODO [imprecise] Token ring: "at least 1" message per entry
+:PROPERTIES:
+:WHERE:    ch_12_distTransactions/ch_12_distTransactions.org:988
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, transactions_scenes.org)
+:END:
+Tanenbaum gives 1 to ∞: the token also circulates when nobody wants it.
+
+** TODO [error] =figures/snapshot.tex=: P1 has a channel to itself
+:PROPERTIES:
+:WHERE:    ch_12_distTransactions/figures/snapshot.tex; ch_12_distTransactions/ch_12_distTransactions.org:1248
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, transactions_scenes.org)
+:END:
+The report says "seems to". The figure is unchanged since 2018; not
+re-checked.
+
+* ch_13_consensus
+** DONE [error] =byzantine.tex=, "C is faulty": edge label "C: 1"
+:PROPERTIES:
+:WHERE:    ch_13_consensus/figures/byzantine.tex:84
+:FOUND:    2026-12-07 conceptual-homework (sheet 13)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+B is correct and got 0 from C; with "C: 1" A could tell "C faulty"
+from "B faulty", and the impossibility argument broke. B→A now says
+"C: 0".
+
+** DONE [error] =byzantine.tex=, normal run round 2: labels do not relay what was heard
+:PROPERTIES:
+:WHERE:    ch_13_consensus/figures/byzantine.tex:69
+:FOUND:    2026-12-07 conceptual-homework (sheet 13)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Four of six labels (e.g. A→C "B: 1" though B sends 0) followed another
+convention. They now relay what was heard.
+
+** DONE [imprecise] FloodSet: "Why not decide after two rounds?"
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:112
+:FOUND:    2026-12-07 conceptual-homework (sheet 13, 13.1)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Meant: after f rounds (for f = 1, two rounds are f + 1 and correct).
+The slide now asks "after $f$ rounds".
+
+** DONE [error] Randomized consensus: "probability of disagreement is small"
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:183-185
+:FOUND:    2026-12-07 conceptual-homework (sheet 13)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Ben-Or: safety always holds, termination with probability 1. The slide
+now says that.
+
+** DONE [error] Raft: "Index by (term, index inside term)"
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:352-353
+:FOUND:    2026-12-07 conceptual-homework (sheet 13)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Raft's index is global. Each entry now has command, term and a global
+index.
+
+** DONE [typo] Raft: "hold off until committing terms from previous terms until …"
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:620-621
+:FOUND:    2026-12-07 conceptual-homework (sheet 13)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Garbled sentence. It now reads "hold off committing entries from
+previous terms until at least one entry from the current term is
+committed".
+
+** DONE [error] Healing partition: "Lower terms can only have uncommitted entries"
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:665-666
+:FOUND:    2026-12-07 conceptual-homework (sheet 13)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Meant are the entries the old leader accepted during the partition. The
+slide now says these were never committed and are discarded.
+
+** DONE [error] Log compaction: snapshot of "entire state (logs on all participants)"
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:679-680
+:FOUND:    2026-12-07 conceptual-homework (sheet 13)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+In Raft each server snapshots its own state. The slide now says so.
+
+** DONE [error] Phase King: no tie rule; inconsistent tie choices
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:1613, :1647-1649
+:FOUND:    2026-12-07 conceptual-homework (sheet 13)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Node 1 picked the larger value on a tie, node 3 the smaller. The
+pseudocode now says "ties: take the largest value"; the fix pass also
+corrected the multiplicity of nodes 3 and 5 in round 1a (2 → 3).
+
+** DONE [teaching] Phase King pseudocode: two =for= loops on two slides
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:1623
+:FOUND:    2026-12-07 conceptual-homework (sheet 13)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+One loop was meant. The second slide now marks it "same loop as on
+previous slide".
+
+** DONE [teaching] PINGO on Raft majority in the FloodSet section
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:257
+:FOUND:    2026-12-07 conceptual-homework (sheet 13)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+It now sits on its own frame "Raft: quiz" after the Raft requirements.
+
+** TODO [consistency] Phase King example: traitor's value "?" in row 1a, node 4
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:1647
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, consensus_scenes.org)
+:END:
+=7?332= has multiplicity 3, and row 1b gives =73372=; both imply the
+value was 3.
+
+** TODO [consistency] Phase King: 0-based kings in code, 1-based nodes in example
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:1608, :1639
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, consensus_scenes.org)
+:END:
+Kings are =k in range(f+1)=, i.e. ids 0 and 1; the example numbers nodes
+from 1 and uses kings 1 and 2.
+
+** TODO [teaching] "Consensus with Byzantine Processes" duplicates the Byzantine section
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:128-139, :1330-1342
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, consensus_scenes.org)
+:END:
+The slide under "Feasible cases" repeats "Formally" and "Remarks" of
+the Byzantine agreement section almost word for word.
+
+** TODO [typo] "memberhship", "probabilisitic"
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:1689-1690
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, consensus_scenes.org)
+:END:
+On "Practical Byzantine Agreement".
+
+** TODO [teaching] "Membership change: Problematic example" after "Raft conclusion"
+:PROPERTIES:
+:WHERE:    ch_13_consensus/ch_13_consensus.org:684-698
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, consensus_scenes.org)
+:END:
+It belongs right after "Membership changes".
+
+* ch_14_nosql
+** DONE [typo] "Pacelec" / "PACELEC"
+:PROPERTIES:
+:WHERE:    ch_14_nosql/ch_14_nosql.org:134, :138, :154
+:FOUND:    2026-12-07 conceptual-homework (sheet 14, 14.2)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Correct is PACELC (Abadi). Now PACELC everywhere, also in
+=quizzes_ch14.csv=; the question on the PINGO server kept the old
+spelling.
+
+** DONE [error] Sharding "Key ranges … compare consistent hashing"
+:PROPERTIES:
+:WHERE:    ch_14_nosql/ch_14_nosql.org:349-355
+:FOUND:    2026-12-07 conceptual-homework (sheet 14)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Mixed range and hash sharding. "Key ranges" and "Hash of key" are now
+separate entries with their trade-offs.
+
+** DONE [error] PINGO answer lines do not match their questions
+:PROPERTIES:
+:WHERE:    ch_14_nosql/ch_14_nosql.org:505, :697
+:FOUND:    2026-12-07 conceptual-homework (sheet 14)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The data-model question had answers on index-free adjacency, the TTL
+question had answers like "Time-To-Live (TTL) field". All six answer
+lines now match =quizzes_ch14.csv=; the graph PINGO has its own frame
+"Data models: quiz".
+
+** DONE [error] DNS: root server resolves recursively
+:PROPERTIES:
+:WHERE:    ch_14_nosql/ch_14_nosql.org:670; ch_14_nosql/figures/dns.tex
+:FOUND:    2026-12-07 conceptual-homework (sheet 14, 14.6c)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Root and TLD servers refuse recursion; the resolver works iteratively.
+"DNS query resolution" now says so; the figure is unchanged, with a
+note under it.
+
+** DONE [outdated] DNS example 131.234.25.30 / uni-paderborn.de
+:PROPERTIES:
+:WHERE:    ch_14_nosql/ch_14_nosql.org:540-545
+:FOUND:    2026-12-07 conceptual-homework (sheet 14)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Left over from Paderborn. Now www.hpi.de (behind Cloudflare, so the
+IP may change).
+
+** TODO [imprecise] "Key-value: Dynamo" links to the DynamoDB product
+:PROPERTIES:
+:WHERE:    ch_14_nosql/ch_14_nosql.org:382, :731
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, nosql_scenes.org)
+:END:
+DynamoDB is a different system (leader-based replication with Paxos,
+strongly consistent reads on request); only the name and some ideas come
+from the 2007 Dynamo paper.
+
+** TODO [error] "Dynamo architecture": R + W > N with sloppy quorum
+:PROPERTIES:
+:WHERE:    ch_14_nosql/ch_14_nosql.org:398-402
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, nosql_scenes.org)
+:END:
+"R + W > N for strong consistency" does not hold together with the
+sloppy quorum on the same slide: hinted writes can land outside the
+preference list, so read and write quorums need not overlap.
+
+** TODO [teaching] "From SQL to NoSql" has a title and no content
+:PROPERTIES:
+:WHERE:    ch_14_nosql/ch_14_nosql.org:230
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, nosql_scenes.org)
+:END:
+Empty frame.
+
+** TODO [consistency] CAP PINGO asks for one property, answers are pairs
+:PROPERTIES:
+:WHERE:    ch_14_nosql/ch_14_nosql.org:132-133
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, nosql_scenes.org)
+:END:
+"Which property … CANNOT simultaneously guarantee" asks for one
+property, but the answers are pairs or all three.
+
+** TODO [imprecise] DNS: "No detection scheme for stale data!"
+:PROPERTIES:
+:WHERE:    ch_14_nosql/ch_14_nosql.org:687
+:FOUND:    2026-12-11 manim-lecture-videos (scene planning, nosql_scenes.org)
+:END:
+Holds for caches; secondaries do learn of changes (SOA serial check,
+NOTIFY, RFC 1996).
+
+* ch_15_filesystems
+** TODO [consistency] Consistency footnote "1, 3, 2" vs. table symbols
+:PROPERTIES:
+:WHERE:    ch_15_filesystems/ch_15_filesystems.org:57
+:FOUND:    2026-12-07 conceptual-homework (sheet 15)
+:END:
+The table uses 1, 2 and ✓; in Coulouris ✓ means "slightly weaker", so
+"3" should be ✓.
+
+** TODO [error] Immutable files and transaction-like semantics shown as one
+:PROPERTIES:
+:WHERE:    ch_15_filesystems/ch_15_filesystems.org:104-110
+:FOUND:    2026-12-07 conceptual-homework (sheet 15)
+:END:
+Tanenbaum lists them as two separate file-sharing semantics.
+
+** TODO [error] "Poor write performance because of write-through caches" under "(v3)"
+:PROPERTIES:
+:WHERE:    ch_15_filesystems/ch_15_filesystems.org:247-250
+:FOUND:    2026-12-07 conceptual-homework (sheet 15)
+:END:
+This describes NFSv2; NFSv3 introduced asynchronous WRITE with COMMIT.
+
+** TODO [outdated] "Solved by DES encryption of requests"
+:PROPERTIES:
+:WHERE:    ch_15_filesystems/ch_15_filesystems.org:233
+:FOUND:    2026-12-07 conceptual-homework (sheet 15)
+:END:
+AUTH_DES only authenticates and is obsolete; today RPCSEC_GSS with
+Kerberos is used.
+
+** TODO [teaching] NFSv4 slides contain only page numbers
+:PROPERTIES:
+:WHERE:    ch_15_filesystems/ch_15_filesystems.org:255-257
+:FOUND:    2026-12-07 conceptual-homework (sheet 15)
+:END:
+"NFS v4" and "NFS v4 file locking" contain only "33" and "34".
+
+** TODO [teaching] Empty or fragmentary AFS and NFS slides
+:PROPERTIES:
+:WHERE:    ch_15_filesystems/ch_15_filesystems.org:317, :319, :333, :258, :160
+:FOUND:    2026-12-07 conceptual-homework (sheet 15)
+:END:
+"AFS implementation structure", "AFS name space" and "AFS system calls"
+are empty; "share reservation" and "Case Study: SUN NFS" hold only text
+fragments.
+
+** TODO [outdated] Overview slides list eMail, VoIP, XMPP
+:PROPERTIES:
+:WHERE:    ch_15_filesystems/ch_15_filesystems.org:144, :292, :337
+:FOUND:    2026-12-07 conceptual-homework (sheet 15)
+:END:
+Leftovers of an old course structure.
+
+** TODO [teaching] Title "Files and User mobility"; flattened bullet levels
+:PROPERTIES:
+:WHERE:    ch_15_filesystems/ch_15_filesystems.org:18
+:FOUND:    2026-12-07 conceptual-homework (sheet 15)
+:END:
+The title does not fit the content. Throughout the chapter sub-points
+stand on the same level as their parents.
+
+* ch_21_bigdata
+** TODO [error] Reduce associativity: =r(v_2, r(v_2, …))=
+:PROPERTIES:
+:WHERE:    ch_21_bigdata/ch_21_bigdata.org:376
+:FOUND:    2026-12-07 conceptual-homework (sheet 21)
+:END:
+Must be =r(v_1, r(v_2, …, v_n))=.
+
+** TODO [error] k-means: =findClosest(centers, data)=
+:PROPERTIES:
+:WHERE:    ch_21_bigdata/ch_21_bigdata.org:292
+:FOUND:    2026-12-07 conceptual-homework (sheet 21)
+:END:
+Arguments swapped, and =data= is passed instead of =d=. Correct:
+=findClosest(d, centers)= (signature =findClosest(p, c)=, :271).
+
+** TODO [typo] "Flyod's kMeans"
+:PROPERTIES:
+:WHERE:    ch_21_bigdata/ch_21_bigdata.org:418
+:FOUND:    2026-12-07 conceptual-homework (sheet 21)
+:END:
+Lloyd's (as on :239).
+
+** TODO [error] Spark: /count/ listed as a transformation
+:PROPERTIES:
+:WHERE:    ch_21_bigdata/ch_21_bigdata.org:1025
+:FOUND:    2026-12-07 conceptual-homework (sheet 21)
+:END:
+=count= is an action.
+
+** TODO [typo] "Sort 1010 100 byte records"
+:PROPERTIES:
+:WHERE:    ch_21_bigdata/ch_21_bigdata.org:871
+:FOUND:    2026-12-07 conceptual-homework (sheet 21)
+:END:
+Must be 10¹⁰.
+
+** TODO [typo] Macro =\aprox= misspelled
+:PROPERTIES:
+:WHERE:    ch_21_bigdata/ch_21_bigdata.org:869
+:FOUND:    2026-12-07 conceptual-homework (sheet 21)
+:END:
+Should be =\approx= (as on :871).
+
+** TODO [outdated] HDFS: "64 Mbyte chunks"
+:PROPERTIES:
+:WHERE:    ch_21_bigdata/ch_21_bigdata.org:925
+:FOUND:    2026-12-07 conceptual-homework (sheet 21)
+:END:
+The default block size has been 128 MB since Hadoop 2.
+
+** TODO [typo] "Chomsyk", "where" for "were", "Not no clear"
+:PROPERTIES:
+:WHERE:    ch_21_bigdata/ch_21_bigdata.org:114, :1011, :1049
+:FOUND:    2026-12-07 conceptual-homework (sheet 21)
+:END:
+Three typos.
+
+* ch_80_docker_kubernetes
+** DONE [error] =docker-compose.yaml=: =web:= not indented under =services:=
+:PROPERTIES:
+:WHERE:    ch_80_docker_kubernetes/ch_80_docker_kubernetes.org:237-247
+:FOUND:    2026-12-07 conceptual-homework (sheet 80)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+The file was invalid or meant something else. =web= and =redis= are now
+under =services:=, and the text says "web and redis".
+
+** DONE [consistency] "Failed pods are spun up on another node" vs. "A pod never moves"
+:PROPERTIES:
+:WHERE:    ch_80_docker_kubernetes/ch_80_docker_kubernetes.org:623-628, :400
+:FOUND:    2026-12-07 conceptual-homework (sheet 80)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+New pods are created, after a timeout of about 5 minutes. The slide now
+says the controller creates new pods and the scheduler places them.
+
+** DONE [imprecise] =kubectl delete= "restarts" a pod
+:PROPERTIES:
+:WHERE:    ch_80_docker_kubernetes/ch_80_docker_kubernetes.org:615-616
+:FOUND:    2026-12-07 conceptual-homework (sheet 80)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Only a controller-managed pod is replaced, by a new pod. The slide now
+says that.
+
+** DONE [teaching] Requests and limits mentioned but not shown
+:PROPERTIES:
+:WHERE:    ch_80_docker_kubernetes/ch_80_docker_kubernetes.org:629
+:FOUND:    2026-12-07 conceptual-homework (sheet 80, 80.4)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+They appeared only in commented-out YAML. New frame "Resources:
+requests and limits".
+
+** DONE [error] "Repository: collection of useful images"
+:PROPERTIES:
+:WHERE:    ch_80_docker_kubernetes/ch_80_docker_kubernetes.org:103-104
+:FOUND:    2026-12-07 conceptual-homework (sheet 80)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Mixed up repository and registry. The slide now defines a registry
+(stores images, e.g. Docker Hub) and a repository in it (versions of one
+image).
+
+** DONE [typo] "for a containers", "zero node"
+:PROPERTIES:
+:WHERE:    ch_80_docker_kubernetes/ch_80_docker_kubernetes.org:363, :397
+:FOUND:    2026-12-07 conceptual-homework (sheet 80)
+:FIXED:    before 2026-12-14 (found fixed when seeding)
+:END:
+Now "for containers" and "zero nodes".
+
+** TODO [teaching] "How many nodes should a cluster have?" ignores the control plane
+:PROPERTIES:
+:WHERE:    ch_80_docker_kubernetes/ch_80_docker_kubernetes.org:356-369
+:FOUND:    2026-12-08 manim-lecture-videos (scene planning, k8s_scenes.org)
+:END:
+The slide is about worker nodes; the control plane's size (3 or 5 etcd
+members for a Raft quorum, ch. 13) is not mentioned anywhere in the
+chapter.
