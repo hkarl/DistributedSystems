@@ -3,6 +3,7 @@
 #+LaTeX_CLASS: book
 #+LaTeX_CLASS_OPTIONS: [a4paper,twoside,11pt]
 #+LATEX_HEADER: \usepackage[noxcolor]{beamerarticle}
+#+LATEX_HEADER: \input{../templates/moodlevideos.tex}
 #+OPTIONS: toc:nil
 #+OPTIONS: toc:nil H:5
 #+BEAMER_FRAME_LEVEL: 5

@@ -51,7 +51,7 @@ chapterfigures:
 book:
 	make -C book book.pdf 
 
-book.tex: book.org  $(BookSources)
+book.tex: book.org  $(BookSources) $(MOODLEVIDEOS)
 	echo "making book.tex"
 	echo "building beamer tex file", $<, $@
 	${EMACS} -Q --batch $<  -eval ${EMACSEXPORTPROG}
@@ -84,7 +84,18 @@ slides169: $(slides169Pdf)
 	-make -C figures
 	-make $<
 
-%-slides.tex: %-slides.org %.org ../slidehead.org  ../references.org ../acronyms.tex
+# Moodle video links --------------------------------------------------------------
+# \video{SceneName} on a slide links to that video in Moodle (shared orgslides
+# toolchain, see its moodlevideos.mk). `make moodlevideos-fetch` re-reads the table
+# videos_moodle_urls.org from Moodle (browser login, needs yt-dlp);
+# templates/moodlevideos.tex is generated from it and is a prerequisite of the
+# -slides.tex rule below.
+# "Videos", course 1172 (Verteilte Systeme)
+MOODLE_VIDEOS_SECTION = 16425
+ORGSLIDES_HOME ?= $(HOME)/compnet/lehre/tools/orgslides
+-include $(ORGSLIDES_HOME)/moodlevideos.mk
+
+%-slides.tex: %-slides.org %.org ../slidehead.org  ../references.org ../acronyms.tex $(MOODLEVIDEOS)
 	echo "building beamer tex file", $<, $@
 	${EMACS} $<  ${EMACSEXPORTPARAMS}
 

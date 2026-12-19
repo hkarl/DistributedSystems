@@ -57,3 +57,7 @@
 
 #+LATEX_HEADER: % \renewcommand{\thefigure}{3.\arabic{figure}}
 #+LATEX_HEADER: \input{../externaldocuments.tex}
+
+# Moodle video links: \video{SceneName} or \video[button text]{SceneName}.
+# Generated from videos_moodle_urls.org (make moodlevideos, orgslides toolchain).
+#+LATEX_HEADER: \input{../templates/moodlevideos.tex}
